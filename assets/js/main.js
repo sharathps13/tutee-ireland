@@ -46,6 +46,74 @@
     }, true);
   }
 
+  /* Work that can wait: runs once the page has loaded and painted, then when
+     the browser is idle, so it never competes with the first frame. */
+  function idle(fn, timeout) {
+    if ('requestIdleCallback' in window) requestIdleCallback(fn, { timeout: timeout || 1000 });
+    else setTimeout(fn, 50);
+  }
+  function afterFirstPaint(fn) {
+    function painted() {
+      var types = window.PerformanceObserver && PerformanceObserver.supportedEntryTypes;
+      if (!types || types.indexOf('paint') < 0) return fn();
+      var po = new PerformanceObserver(function (list) {
+        if (!list.getEntriesByName('first-contentful-paint').length) return;
+        po.disconnect();
+        fn();
+      });
+      po.observe({ type: 'paint', buffered: true });
+    }
+    if (document.readyState === 'complete') painted(); else window.addEventListener('load', painted, { once: true });
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Lazy rendering of the long home page
+   * ------------------------------------------------------------------ */
+  // site.css lets the browser skip the sections below the hero until they come
+  // near the screen (content-visibility: auto). Here each one is drawn once in
+  // idle time (.cv-warm for one frame), so the browser remembers its real
+  // height; settleLayout() does the rest at once before a jump to a section,
+  // so a smooth scroll is aimed at the true position.
+  var cvTodo = [];   // sections not yet measured at the current width
+  function warmSections(list) {
+    list.forEach(function (s) { s.classList.add('cv-warm'); });
+    // the class goes once the browser has drawn them and noted their height
+    requestAnimationFrame(function () {
+      setTimeout(function () { list.forEach(function (s) { s.classList.remove('cv-warm'); }); }, 0);
+    });
+  }
+  function settleLayout() {
+    if (!cvTodo.length) return;
+    var list = cvTodo;
+    cvTodo = [];
+    warmSections(list);
+  }
+  function initLazyRender() {
+    var all = $$('#home ~ section, #home ~ .band');
+    if (!all.length || !('contentVisibility' in root.style)) return;
+    cvTodo = all.slice();
+    var width = window.innerWidth, resizeT = 0, running = false;
+    function next() {
+      if (!cvTodo.length) { running = false; return; }
+      warmSections([cvTodo.shift()]);
+      setTimeout(function () { idle(next); }, 32);
+    }
+    function start() { if (!running && cvTodo.length) { running = true; idle(next); } }
+    afterFirstPaint(function () { setTimeout(start, 1000); });
+    // plain #links scroll natively, right after their click handlers
+    document.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('a[href*="#"]')) settleLayout();
+    }, true);
+    // a new width changes every height: measure them all again
+    window.addEventListener('resize', function () {
+      if (window.innerWidth === width) return;
+      width = window.innerWidth;
+      cvTodo = all.slice();
+      clearTimeout(resizeT);
+      resizeT = setTimeout(start, 300);
+    });
+  }
+
   /* ------------------------------------------------------------------ *
    * Navigation helpers
    * ------------------------------------------------------------------ */
@@ -58,7 +126,7 @@
       return;
     }
     var t = document.getElementById(id);
-    if (t) { t.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' }); return; }
+    if (t) { settleLayout(); t.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' }); return; }
     window.location.href = '/#' + id;
   }
 
@@ -291,8 +359,10 @@
    * ------------------------------------------------------------------ */
   // The living hero photo (WebGL, hero-fx.js) is not needed for the first paint:
   // the still photo is already there. Its script is fetched only once the page
-  // has loaded and the browser is idle, and not at all with reduced motion,
-  // data saver or a 2G connection (hero-fx.js checks the first two again itself).
+  // has loaded and painted and then had two quiet seconds (setting up WebGL
+  // keeps the GPU busy for a moment, which would hold back the first frames),
+  // and not at all with reduced motion, data saver or a 2G connection
+  // (hero-fx.js checks the first two again itself).
   function loadHeroFx() {
     var conn = navigator.connection || {};
     if (!$('[data-hero-fx]') || reduceMotion || conn.saveData || /2g$/.test(conn.effectiveType || '')) return;
@@ -302,21 +372,24 @@
       s.async = true;
       document.body.appendChild(s);
     }
-    function idle() { if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 3000 }); else setTimeout(go, 500); }
-    if (document.readyState === 'complete') idle(); else window.addEventListener('load', idle, { once: true });
+    afterFirstPaint(function () { setTimeout(function () { idle(go, 3000); }, 2000); });
   }
 
   function initHero() {
     var hero = $('[data-hero]');
     if (!hero) return;
     var h = 1, lastP = -1;
+    // --p is set on the three elements that use it, not on the hero: it is not
+    // inherited (@property in site.css), so a scroll frame restyles three
+    // elements instead of everything inside the hero.
+    var movers = $$('.hero__bg, .hero__copy, .deck', hero);
     onMeasure(function () { h = hero.offsetHeight || 1; });
     onScrollFrame(function (y) {
       if (y > h * 1.2 && lastP === 1) return;
       var p = Math.round(clamp(y / h, 0, 1) * 1000) / 1000;
       if (p === lastP) return;
       lastP = p;
-      hero.style.setProperty('--p', p);
+      for (var i = 0; i < movers.length; i++) movers[i].style.setProperty('--p', p);
     });
     initDeck();
   }
@@ -572,7 +645,7 @@
       var on = shortlist.has(row.getAttribute('data-name'));
       if (passPick.getAttribute('aria-pressed') === String(on)) return;
       passPick.setAttribute('aria-pressed', on);
-      passPick.innerHTML = '<i>' + icon(on ? 'i-check' : 'i-plus') + '</i>' + (on ? 'Shortlisted' : 'Add to my shortlist');
+      passPick.innerHTML = '<i>' + icon(on ? 'i-check' : 'i-plus') + '</i>' + (on ? 'Shortlisted' : 'Add to My Shortlist');
     }
     if (passPick) {
       passPick.addEventListener('click', function () { shortlist.toggle(rows[current].getAttribute('data-name')); });
@@ -1132,6 +1205,94 @@
     }
   ];
 
+  /* How it works: the seven steps are a plain list in the HTML. Here they become
+     tabs (WAI-ARIA tabs pattern): the step bar picks one, the panel shows it, and
+     Previous/Next walk through. Arrow keys, Home and End move along the bar. */
+  function initHowStepper() {
+    var box = $('[data-hw]');
+    if (!box) return;
+    var section = box.closest('.hw');
+    var navwrap = $('[data-hw-navwrap]', box);
+    var nav = $('[data-hw-nav]', box);
+    var tabs = $$('[role="tab"]', nav);
+    var steps = $$('.hw-step', box);
+    var panel = $('[data-hw-panel]', box);
+    var pager = $('[data-hw-pager]', box);
+    var prev = $('[data-hw-prev]', box);
+    var next = $('[data-hw-next]', box);
+    var status = $('[data-hw-status]', box);
+    if (!nav || tabs.length !== steps.length || !steps.length) return;
+    var last = steps.length - 1, current = -1;
+
+    steps.forEach(function (step, i) {
+      step.setAttribute('role', 'tabpanel');
+      step.setAttribute('aria-labelledby', tabs[i].id);
+      step.setAttribute('tabindex', '0');
+    });
+    $('[data-hw-steps]', box).removeAttribute('role');
+    navwrap.hidden = false;
+    pager.hidden = false;
+    section.classList.add('is-tabs');
+
+    // keep the picked chip in view on phones, without scrolling the page
+    function reveal(tab) {
+      if (nav.scrollWidth <= nav.clientWidth + 4) return;
+      var left = tab.offsetLeft - nav.offsetLeft;
+      var target = left - (nav.clientWidth - tab.offsetWidth) / 2;
+      nav.scrollTo({ left: Math.max(0, target), behavior: reduceMotion ? 'auto' : 'smooth' });
+    }
+
+    function show(i, opts) {
+      i = clamp(i, 0, last);
+      opts = opts || {};
+      if (i === current) return;
+      current = i;
+      tabs.forEach(function (tab, k) {
+        var on = k === i;
+        tab.setAttribute('aria-selected', on ? 'true' : 'false');
+        tab.tabIndex = on ? 0 : -1;
+        tab.classList.toggle('is-done', k < i);
+      });
+      steps.forEach(function (step, k) { step.hidden = k !== i; });
+      panel.classList.toggle('is-ie', steps[i].classList.contains('hw-step--ie'));
+      box.style.setProperty('--hw-p', (i / last).toFixed(4));
+      box.style.setProperty('--hw-q', ((i + 1) / steps.length).toFixed(4));
+      prev.disabled = i === 0;
+      next.disabled = i === last;
+      if (opts.focus) tabs[i].focus();
+      if (opts.announce && status) {
+        var h = $('.hw-step__h', steps[i]);
+        status.textContent = 'Step ' + (i + 1) + ' of ' + steps.length + ': ' + (h ? h.textContent : '');
+      }
+      reveal(tabs[i]);
+      if (opts.track) track('how_step', { step: i + 1, via: opts.track });
+    }
+
+    tabs.forEach(function (tab, i) {
+      tab.addEventListener('click', function () { show(i, { track: 'tab' }); });
+    });
+    nav.addEventListener('keydown', function (e) {
+      var k = e.key, to = null;
+      if (k === 'ArrowRight' || k === 'ArrowDown') to = current === last ? 0 : current + 1;
+      else if (k === 'ArrowLeft' || k === 'ArrowUp') to = current === 0 ? last : current - 1;
+      else if (k === 'Home') to = 0;
+      else if (k === 'End') to = last;
+      if (to === null) return;
+      e.preventDefault();
+      show(to, { focus: true, track: 'key' });
+    });
+    prev.addEventListener('click', function () {
+      show(current - 1, { announce: true, track: 'prev' });
+      if (prev.disabled) next.focus();
+    });
+    next.addEventListener('click', function () {
+      show(current + 1, { announce: true, track: 'next' });
+      if (next.disabled) prev.focus();
+    });
+
+    show(0);
+  }
+
   function initRoute() {
     var route = $('[data-route]');
     if (!route) return;
@@ -1304,7 +1465,7 @@
     }, true);
     function fromHash() {
       var id = decodeURIComponent(window.location.hash.slice(1));
-      if (wanted(id) && reveal(false)) document.getElementById(id).scrollIntoView({ block: 'start' });
+      if (wanted(id) && reveal(false)) { settleLayout(); document.getElementById(id).scrollIntoView({ block: 'start' }); }
     }
     fromHash();
     window.addEventListener('hashchange', fromHash);
@@ -1796,6 +1957,7 @@
     }
     $('[data-leave-stay]', box).addEventListener('click', function () {
       hide();
+      settleLayout();
       section.scrollIntoView({ behavior: 'smooth', block: 'start' });
       setTimeout(function () { var t = firstGap(); if (t) t.focus({ preventScroll: true }); }, 700);
     });
@@ -2609,7 +2771,11 @@
     if (!grid || !window.IE_UNIVERSITIES) return;
 
     var all = window.IE_UNIVERSITIES;
-    var state = { q: '', type: 'All', courses: [], city: null, sort: 'rank', view: 'grid', shown: 24 };
+    var state = { q: '', type: 'All', courses: [], city: null, sort: 'rank', view: 'grid', shown: 24, sortPicked: false };
+    // Smart search (uni-search.js): names, initials, courses and degree codes, places, typos; best match first.
+    // Without it, the plain text search below still works.
+    var US = window.TC_uniSearch, found = null;
+    var usHint = $('[data-us-hint]'), usChips = $('[data-us-chips]');
     var PAGE = 24;
     var selected = shortlist.all();   // mirrors the shared shortlist, so a return visit keeps it
     var compare = [];
@@ -2693,12 +2859,13 @@
 
     /* --- Filters --- */
     function baseFiltered() {
+      var rows = state.city ? all.filter(function (u) { return cityOf(u) === state.city; }) : all;
+      if (US) { found = US.find(rows, state.q); return found.list; }
       var q = fold(state.q.trim());
-      return all.filter(function (u) {
-        if (state.city && cityOf(u) !== state.city) return false;
-        return !q || hay(u).indexOf(q) > -1;
-      });
+      return rows.filter(function (u) { return !q || hay(u).indexOf(q) > -1; });
     }
+    // while searching, best match first, unless a sort was picked after typing
+    function bestFirst() { return !!(US && found && found.toks.length && !state.sortPicked); }
 
     function typeOk(u) { return state.type === 'All' || u.type === state.type; }
     function courseOk(u) {
@@ -2849,7 +3016,7 @@
       var base = baseFiltered();
       renderFacets(base);
       filtered = base.filter(function (u) { return typeOk(u) && courseOk(u); });
-      filtered = filtered.slice().sort(state.sort === 'az'
+      if (!bestFirst()) filtered = filtered.slice().sort(state.sort === 'az'
         ? function (a, b) { return a.name.localeCompare(b.name); }
         : function (a, b) { return (a.rank || 9999) - (b.rank || 9999); });
       if (resetPage !== false) state.shown = PAGE;
@@ -2866,7 +3033,7 @@
       // Phase 10: ranked institutions and the type (for the coloured edge) are marked for CSS
       return '<article class="ucard' + (u.ranked ? ' ucard--ranked' : '') + (on ? ' is-on' : '') + '" data-t="' + esc(u.type) + '" style="--i:' + i + '">' +
         '<div class="ucard__top">' + rank + '<span class="utype" data-t="' + esc(u.type) + '">' + esc(u.type) + '</span></div>' +
-        '<h3>' + esc(u.name) + '</h3>' +
+        '<h3>' + (US && found ? US.mark(u.name, found) : esc(u.name)) + '</h3>' +
         '<p class="uloc">' + icon('i-pin') + esc(u.location) + '</p>' +
         (subjects.length ? '<div class="subjects">' + subjects.map(function (s) { return '<span>' + esc(s) + '</span>'; }).join('') + '</div>' : '') +
         '<div class="ucard__foot"><div>Eligible courses<b>' + esc(u.programmes || '—') + '</b></div>' +
@@ -2890,6 +3057,7 @@
       if (moreWrap) moreWrap.classList.toggle('hidden', state.shown >= n);
       if (moreNote) moreNote.textContent = 'Showing ' + Math.min(state.shown, n) + ' of ' + n;
       if (clearBtn) clearBtn.classList.toggle('hidden', !state.q);
+      if (usHint && US) usHint.textContent = US.status(n, found, bestFirst());
     }
 
     function bindPicks() {
@@ -3077,7 +3245,7 @@
     var t = null;
     if (search) search.addEventListener('input', function () {
       clearTimeout(t);
-      t = setTimeout(function () { state.q = search.value; apply(true); }, 120);
+      t = setTimeout(function () { if (!state.q.trim()) state.sortPicked = false; state.q = search.value; apply(true); }, 120);
     });
     var searchForm = $('[data-uni-search-form]');
     if (searchForm) searchForm.addEventListener('submit', function (e) {
@@ -3086,10 +3254,17 @@
       var y = filters ? filters.getBoundingClientRect().top + window.scrollY - 90 : 0;
       window.scrollTo({ top: y, behavior: reduceMotion ? 'auto' : 'smooth' });
     });
-    if (clearBtn) clearBtn.addEventListener('click', function () { search.value = ''; state.q = ''; apply(true); search.focus(); });
+    if (clearBtn) clearBtn.addEventListener('click', function () { search.value = ''; state.q = ''; state.sortPicked = false; apply(true); search.focus(); });
+    // quick course chips, the "/" key and ?q= links (uni-search.js); a chip or a link shows the results
+    if (US && search) US.wire({ input: search, chips: usChips, run: function (q, from) {
+      state.q = q; state.sortPicked = false; apply(true);
+      var y = filters ? filters.getBoundingClientRect().top + window.scrollY - 90 : 0;
+      if (from === 'link') window.scrollTo({ top: y, behavior: 'auto' });
+      else if (window.scrollY < y - 200) window.scrollTo({ top: y, behavior: reduceMotion ? 'auto' : 'smooth' });
+    } });
     $$('[data-sort]').forEach(function (b) {
       b.addEventListener('click', function () {
-        state.sort = b.getAttribute('data-sort');
+        state.sort = b.getAttribute('data-sort'); state.sortPicked = true;
         $$('[data-sort]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
         apply(true);
       });
@@ -3172,6 +3347,7 @@
   initProgress();
   initHero();
   loadHeroFx();
+  initLazyRender();
   initMagnetic();
   initPanels();
   initOffscreen();
@@ -3181,6 +3357,7 @@
   initTabs();
   initWeek();
   initRoute();
+  initHowStepper();
   initFaq();
   initFaqMore();
   applyOrigin();
@@ -3194,6 +3371,6 @@
 
   if (window.location.hash.length > 1) {
     var id = decodeURIComponent(window.location.hash.slice(1));
-    setTimeout(function () { var t = document.getElementById(id); if (t) t.scrollIntoView({ block: 'start' }); }, 350);
+    setTimeout(function () { var t = document.getElementById(id); if (t) { settleLayout(); t.scrollIntoView({ block: 'start' }); } }, 350);
   }
 })();

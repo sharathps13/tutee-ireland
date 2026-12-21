@@ -140,8 +140,8 @@
     passages.push(p);
   }
 
-  var SECTION_NAMES = { home: 'Welcome', why: 'Why Ireland', services: 'What we do', universities: 'Universities',
-    funding: 'Funding', relocate: 'Settle in Ireland', testimonials: 'Student stories', faq: 'FAQ',
+  var SECTION_NAMES = { home: 'Welcome', why: 'Why Ireland', how: 'How it works', services: 'What we do', universities: 'Universities',
+    funding: 'Funding', relocate: 'Settle in Ireland', family: 'Bringing your family', testimonials: 'Student stories', faq: 'FAQ',
     contact: 'Free counselling', footer: 'Contact details' };
 
   function sectionInfo(el, page) {
@@ -178,7 +178,7 @@
 
   // Elements whose text is not content worth answering from.
   var SKIP = 'script, style, svg, nav, header, .drawer, .rail, .dock, [data-chat], .chat, .sheet, .modal, .progress, ' +
-    // illustrative placeholder content (student stories) is never indexed, so it can never be quoted as a real review
+    // illustrative placeholder content is never indexed, so it can never be quoted as a real review
     '[data-placeholder-content], [aria-hidden="true"], form, .skip, .band--news, .newsban, .deck__ui, .tray, ' +
     // the directory's plain-text list (fetched with universities.html): its data file is indexed instead
     '.ustatic';
@@ -619,6 +619,52 @@
   ];
   // "How do I apply?" (to a university, not for a visa, loan or scholarship): how applying works here, then hand over
   var APPLY_Q = /\b(how (do|can|should|would|will) (i|we|one|students?) apply|how to apply|application process|admission process|applying (to|for) (a |an |the )?(universit\w*|unis?|college\w*|courses?|programm?e?s?|admissions?)|apply (to|for) (a |an |the )?(universit\w*|unis?|college\w*|courses?|programm?e?s?|admissions?))\b/;
+  // "How does it work?", "Where do I start?", "What is your process?": our seven steps.
+  // A visa, permit, loan, test or PR question keeps its own answer.
+  var HOW_Q = /^\s*(so |and |ok |okay )?how (does|do|will|would) (it|this|this all|all this|tutee connect|tutee|you|you guys|your service|your services|the process) work( with (you|tutee( connect)?))?\s*[?.!]*\s*$|\bhow (it|this) works\b|\b(your|the whole|the full|the overall) process\b|\bprocess with (you|tutee)\b|\bprocess to (study|go|move)\b|\bhelp (me )?with the (whole )?process\b|\bwhere (do|should|can) i (start|begin)\b|\bhow (do|can|should) i (start|begin|get started)\b|\b(get|getting) started\b|\bfirst step\b|\bseven steps\b|\b7 steps\b|^\s*what are (the|your) (steps|stages)\s*[?.!]*\s*$/;
+  function asksHowItWorks(q) { return HOW_Q.test(q) && !/\b(visa|pass|permit|stamp|irp|gnib|loans?|scholarships?|ielts|pte|toefl|duolingo|pr|citizenship|apply|application|admission)\b/.test(q); }
+  // "How does the visa work?": the verb "work" is not about working hours, so it is
+  // left out of the page search ("How does part-time work work?" keeps its noun).
+  var HOW_X_WORK = /^\s*(so |and |ok |okay )?how (does|do|will|would) (.+?) work\s*[?.!]*\s*$/i;
+  var HOW_STEPS = 'Working with us takes **seven steps**, with one counsellor beside you from your first call to your first week in Ireland:\n\n' +
+    '1. **Free career consultation**: your profile, goals and budget, and the study and career pathways open to you\n' +
+    '2. **English test preparation**: prep with free study materials and mock tests, then your test booked at a centre your institution accepts\n' +
+    '3. **Shortlist and applications**: best-fit courses, checked against Ireland\'s official registers\n' +
+    '4. **Documents and offer**: Statement of Purpose coaching and document reviews, then your Letter of Acceptance\n' +
+    '5. **Loans and scholarships**: education loans, matched scholarships and a clear financial profile for proof of funds\n' +
+    '6. **Irish Student Visa**: one consistent AVATS application; the decision rests with Ireland\'s immigration authorities\n' +
+    '7. **Arrival and first weeks**: accommodation, a GP, your PPS number and a bank account, and registering for your Irish Residence Permit within 90 days\n\n' +
+    'Step one is free: book a call and a counsellor maps your options.';
+  // Family (Dec 2026): when a spouse or partner and children can join, as "Bringing your family" (#family) says it.
+  // The rules are Citizens Information's (checked December 2026); keep this text in step with the section.
+  var FAM_WHO = /\b(family|families|spouses?|partners?|wife|husband|child|children|kids?|sons?|daughters?|dependants?|dependents?|reunification)\b/;
+  function asksFamily(q) {
+    if (!FAM_WHO.test(q)) return false;
+    // "partner" also means a partner university, lender or training institute
+    if (/\bpartner/.test(q) && !/\b(my|our|wife|husband|spouse|family|de facto)\b/.test(q) && /\b(universit\w*|colleges?|institutions?|institutes?|lenders?|loans?|banks?|tie.?ups?|affiliat\w*|training)\b/.test(q)) return false;
+    if (/\b(can|could|may) i (work|study|earn)\b/.test(q)) return false;   // your own work or study, not your family's
+    return /\b(join|come|bring|accompany|with me|visas?|work|working|job|jobs|study|studying|school|schools|move|moving|relocat\w*|apply|live|stay|reunification|allowed|eligible|when)\b/.test(q) || q.split(/\s+/).length <= 3;
+  }
+  var FAM_TIMES = '- **While you study (Stamp 2)**: your family cannot normally join you. PhD students are the exception, along with some recognised scholarship programmes.\n' +
+    '- **Critical Skills Employment Permit**: your spouse or de facto partner and dependent children can apply to join you with no waiting period.\n' +
+    '- **General Employment Permit or Stamp 4**: your family can apply after a 12-month wait, if you can show you can house and support them. Each application is assessed on its merits.';
+  function familyReply(q) {
+    var kids = /\b(child|children|kids?|sons?|daughters?|school|schools)\b/.test(q), partner = /\b(spouses?|partners?|wife|husband)\b/.test(q);
+    if (/\b(phd|doctora\w*)\b/.test(q))
+      return { text: 'PhD students are the exception. Most students\' families cannot normally join them in Ireland, but a PhD student\'s family may be able to, and so may families on some recognised scholarship programmes. A counsellor can check your case.',
+        suggest: ['When can my family join me?', 'Request a callback'] };
+    if (partner && !kids && /\b(work|working|jobs?|earn|employ\w*)\b/.test(q))
+      return { text: 'Your spouse or partner can work once they join you on these permits:\n\n' +
+        '- **Critical Skills Employment Permit**: they get **Stamp 1G** when they register, so they can work without an employment permit.\n' +
+        '- **General Employment Permit**: a spouse or partner who joins you gets **Stamp 1G**, so they can work without a permit.\n\n' +
+        'While you study, your family cannot normally join you in Ireland (PhD students are the exception).', suggest: ['When can my family join me?', 'Request a callback'] };
+    if (kids && !partner)
+      return { text: 'Dependent children under 18 can apply to join you on the same timeline as a spouse or partner:\n\n' + FAM_TIMES +
+        '\n\nThis page doesn\'t cover schools in Ireland, so ask a counsellor about your children\'s plans.', suggest: ['Can my spouse work in Ireland?', 'Request a callback'] };
+    return { text: 'When your family can join you depends on the permission you hold:\n\n' + FAM_TIMES +
+      (/\bvisas?\b/.test(q) ? '\n\nFamily members from countries that need a visa for Ireland, such as India, each apply for their own.' : '') +
+      '\n\nWe plan your family\'s timeline from day one, with the same counsellor beside you.', suggest: ['Can my spouse work in Ireland?', 'Request a callback'] };
+  }
   function asksHowToApply(q) { return APPLY_Q.test(q) && !/\b(visa|pass|permit|stamp|loans?|scholarships?|bursar\w*|grants?|jobs?|work)\b/.test(q); }
   // "Can you guarantee…?" / "Will I definitely…?": no one can promise these outcomes, so the answer says so plainly
   // before any topic answer. Visa questions keep the existing answer ("No, and no one honestly can…").
@@ -719,6 +765,10 @@
     if (CONTACT_Q.test(q)) return build().then(contactAnswer);
     return build().then(function () {
       q = fixTypos(q);
+      var xw = HOW_X_WORK.exec(q);
+      // (a study visa question searches for its process instead: "visa" alone finds the no-guarantee answer)
+      if (xw && !HOW_Q.test(q.toLowerCase())) q = q.replace(/\s+work\s*[?.!]*\s*$/i,
+        /\bvisas?\b/i.test(xw[3]) && !/\b(graduate|1g|stamp|job|search|work\w*)\b/i.test(xw[3]) ? ' process?' : '?');
       var lq = q.toLowerCase();
       var asked = String(question).toLowerCase();
       var guar = guaranteeReply(asked);
@@ -736,15 +786,25 @@
         ctx = { uni: null, subject: null, city: '', facet: '' };
         return { type: 'answer', text: unsure + ' A counsellor can check it for you on the free call.', sections: [{ id: 'contact', name: SECTION_NAMES.contact, page: 'home' }], suggest: ['Request a callback'] };
       }
+      if (asksFamily(asked)) {
+        ctx = { uni: null, subject: null, city: '', facet: '' };
+        var fam = familyReply(asked);
+        return { type: 'answer', text: fam.text, sections: [{ id: 'family', name: SECTION_NAMES.family, page: 'home' }, { id: 'contact', name: SECTION_NAMES.contact, page: 'home' }], suggest: fam.suggest };
+      }
+      if (asksHowItWorks(asked)) {
+        ctx = { uni: null, subject: null, city: '', facet: '' };
+        return { type: 'answer', text: HOW_STEPS, sections: [{ id: 'how', name: SECTION_NAMES.how, page: 'home' }, { id: 'contact', name: SECTION_NAMES.contact, page: 'home' }],
+          suggest: ['How do I get an Irish Student Visa?', 'Request a callback'] };
+      }
       if (asksHowToApply(asked)) {
         ctx = { uni: null, subject: null, city: '', facet: '' };
         return { type: 'answer', text: 'You apply to each Irish university or college directly, usually online through its own application portal, for the course you choose. Once you have an offer, you apply for your Irish study visa online (AVATS).\n\nEntry requirements and deadlines differ by institution and course, so a counsellor checks them for your shortlist on the free call.',
           sections: [{ id: 'contact', name: SECTION_NAMES.contact, page: 'home' }], suggest: ['Request a callback'] };
       }
-      // Reviews: the student stories on the page are illustrative placeholders, so the answer never quotes them
+      // Reviews: point to the genuine Google reviews in Student stories rather than paraphrasing them
       if (/\b(reviews?|testimonials?|students say|feedback|legit|scam)\b/i.test(q)) {
-        return { type: 'answer', text: "We're still collecting verified reviews from our students, and we'll only publish ones they've agreed to share. Until then, the fastest way to judge us is a free counselling session: a counsellor will tell you honestly what Ireland would take for your profile.",
-          sections: [{ id: 'contact', name: SECTION_NAMES.contact, page: 'home' }], suggest: ['What services do you offer?'] };
+        return { type: 'answer', text: "You can read five-star reviews from our students and parents, in their own words, in **Student stories** on this page, and every review on our Google listing. The fastest way to judge us for yourself is a free counselling session: a counsellor will tell you honestly what Ireland would take for your profile.",
+          sections: [{ id: 'testimonials', name: SECTION_NAMES.testimonials, page: 'home' }, { id: 'contact', name: SECTION_NAMES.contact, page: 'home' }], suggest: ['What services do you offer?'] };
       }
       var byMonth = intakeAnswer(lq);
       if (byMonth) return byMonth;

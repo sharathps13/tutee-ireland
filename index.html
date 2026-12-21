@@ -162,7 +162,7 @@
             "name": "Can my family relocate with me to Ireland?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Not while you are a student. Immigration Service Delivery does not normally grant dependant permission to students (see the official FAQ for students, checked October 2026), and we'd rather tell you that up front. Family reunification opens up once you're working: a Critical Skills Employment Permit lets you apply for your partner and children to join you from the start, subject to immigration approval. We build that timeline into your plan from the start."
+              "text": "Usually not while you are a student. Immigration Service Delivery does not normally grant dependant permission to students (see the official FAQ for students, checked October 2026), and we'd rather tell you that up front. PhD students are the exception, along with some recognised scholarship programmes. Family reunification opens up once you're working: a Critical Skills Employment Permit lets you apply for your partner and children to join you from the start, subject to immigration approval. We build that timeline into your plan from the start."
             }
           },
           {
@@ -178,11 +178,10 @@
     ]
   }
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Caveat:wght@600;700&display=swap">
   <link rel="preload" href="./assets/fonts/quicksand-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./assets/css/quicksand.css">
+  <link rel="preload" href="./assets/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/fonts/caveat-latin.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low">
+  <link rel="stylesheet" href="./assets/css/fonts.css">
   <link rel="preconnect" href="https://images.unsplash.com">
   <link rel="stylesheet" href="./assets/css/site.css">
   <noscript><style>.faqed__main.is-short .faq-extra{display:list-item}[data-faq-more]{display:none}</style></noscript>
@@ -249,13 +248,15 @@
       <a class="header__logo" href="/" data-scroll-to="top" aria-label="Tutee Connect home"><img class="header__brand" src="./assets/img/logo/logo-official-208h.webp" alt="Tutee Connect, Study | Immigration" width="157" height="64"></a>
       <nav class="nav" aria-label="Main">
         <a href="#why" data-scroll-to="why" data-nav="why">Why Ireland</a>
+        <a href="#how" data-scroll-to="how" data-nav="how">How it works</a>
         <a href="#services" data-scroll-to="services" data-nav="services">Services</a>
         <a href="#universities" data-scroll-to="universities" data-nav="universities">Universities</a>
         <a href="#relocate" data-scroll-to="relocate" data-nav="relocate">Settle</a>
-        <a href="#testimonials" data-scroll-to="testimonials" data-nav="testimonials" data-placeholder-content>Stories</a>
+        <a href="#family" data-scroll-to="family" data-nav="family">Family</a>
+        <a href="#testimonials" data-scroll-to="testimonials" data-nav="testimonials">Stories</a>
         <a href="#faq" data-scroll-to="faq" data-nav="faq">FAQ</a>
       </nav>
-      <a class="btn header__cta" href="#contact" data-scroll-to="contact" data-cta="nav">Free counselling</a>
+      <a class="btn header__cta" href="#contact" data-scroll-to="contact" data-cta="nav">Free Counselling</a>
       <button class="menu-btn" type="button" data-menu-open aria-label="Open menu" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
     </div>
   </div>
@@ -267,13 +268,15 @@
     <div class="drawer__top"><span>Menu</span><button class="drawer__close" type="button" data-menu-close aria-label="Close menu"><svg><use href="#i-x"/></svg></button></div>
     <nav aria-label="Mobile">
       <a href="#why" data-scroll-to="why">Why Ireland</a>
+      <a href="#how" data-scroll-to="how">How it works</a>
       <a href="#services" data-scroll-to="services">Services</a>
       <a href="#universities" data-scroll-to="universities">Universities</a>
       <a href="#relocate" data-scroll-to="relocate">Settle in Ireland</a>
-      <a href="#testimonials" data-scroll-to="testimonials" data-placeholder-content>Stories</a>
+      <a href="#family" data-scroll-to="family">Family</a>
+      <a href="#testimonials" data-scroll-to="testimonials">Stories</a>
       <a href="#faq" data-scroll-to="faq">FAQ</a>
     </nav>
-    <a class="btn btn--block" href="#contact" data-scroll-to="contact" data-cta="nav-mobile">Free counselling</a>
+    <a class="btn btn--block" href="#contact" data-scroll-to="contact" data-cta="nav-mobile">Free Counselling</a>
   </div>
 </div>
 
@@ -282,11 +285,13 @@
   <ol>
     <li><a href="#home" data-scroll-to="home"><span>Welcome</span></a></li>
     <li><a href="#why" data-scroll-to="why"><span>Why Ireland</span></a></li>
+    <li><a href="#how" data-scroll-to="how"><span>How it works</span></a></li>
     <li><a href="#services" data-scroll-to="services"><span>What we do</span></a></li>
     <li><a href="#universities" data-scroll-to="universities"><span>Universities</span></a></li>
     <li><a href="#funding" data-scroll-to="funding"><span>Funding</span></a></li>
     <li><a href="#relocate" data-scroll-to="relocate"><span>Settle</span></a></li>
-    <li data-placeholder-content><a href="#testimonials" data-scroll-to="testimonials" data-placeholder-content><span>Stories</span></a></li>
+    <li><a href="#family" data-scroll-to="family"><span>Family</span></a></li>
+    <li><a href="#testimonials" data-scroll-to="testimonials"><span>Stories</span></a></li>
     <li><a href="#faq" data-scroll-to="faq"><span>FAQ</span></a></li>
     <li><a href="#contact" data-scroll-to="contact"><span>Free counselling</span></a></li>
   </ol>
@@ -305,17 +310,17 @@
     <div class="hero__grid">
       <div class="hero__copy">
         <p class="hero__welcome"><b lang="ga">Céad míle fáilte</b> A warm Irish welcome</p>
-        <h1 class="hero__kw">Study in Ireland from India and the UAE</h1>
-        <p class="h-xl split hero__title" data-split>Your route map to the <span class="tri">Irish dream.</span></p>
-        <p class="hero__lede" data-reveal style="--d:500">We don't just file Irish Student Visas. We plan the whole move, from your first counselling session to your first day on campus and the career that follows.</p>
+        <p class="hero__kw">India &amp; UAE desks · Free 1-on-1 consultation</p>
+        <h1 class="h-xl split hero__title" data-split>Study in Ireland — <span class="tri">Shortlist, Loans &amp; Visa</span> Planned End to End.</h1>
+        <p class="hero__lede" data-reveal style="--d:500">Compare Irish universities, map education loans and scholarships, and plan your Stamp 2 visa and post-study pathway with one team in Chennai and Dubai.</p>
         <div class="hero__ctas" data-reveal style="--d:650">
-          <a class="btn" href="#contact" data-scroll-to="contact" data-cta="hero" data-magnetic>Book free counselling <svg><use href="#i-arrow"/></svg></a>
+          <a class="btn" href="#contact" data-scroll-to="contact" data-cta="hero" data-magnetic>Book Free Counselling <svg><use href="#i-arrow"/></svg></a>
           <a class="btn btn--ghost" href="#why" data-scroll-to="why">Why Ireland?</a>
         </div>
         <div class="stamps" data-stamps>
-          <div class="stamp"><strong>Free</strong><span>first counselling session</span></div>
-          <div class="stamp"><strong data-count="2">2</strong><span>offices: Chennai &amp; Dubai</span></div>
-          <div class="stamp"><strong data-count="113">113</strong><span>institutions in our directory</span></div>
+          <div class="stamp"><strong>Free</strong><span>1-on-1 counselling: Chennai &amp; Dubai desks</span></div>
+          <div class="stamp"><strong data-count="2">2</strong><span>licensed offices: Chennai &amp; Dubai</span></div>
+          <div class="stamp"><strong data-count="113">113</strong><span>Irish institutions &amp; pathways indexed</span></div>
         </div>
       </div>
 
@@ -360,64 +365,64 @@
     <div class="sec-head">
       <div>
         <p class="kicker" data-reveal>Why Ireland?</p>
-        <h2 class="h-l split" data-split>Five reasons Ireland belongs on your list.</h2>
+        <h2 class="h-l split" data-split>Why Students Choose Ireland — Degrees, Work Rights &amp; EU Hubs</h2>
       </div>
-      <p class="lede" data-reveal style="--d:150">An English-speaking country in the European Union, with world-class universities and a possible route from your degree into a career. Tap a photo to explore.</p>
+      <p class="lede" data-reveal style="--d:150">English-speaking EU member state with QS-ranked universities, clear work-right rules, and industry-linked pathways.</p>
     </div>
 
     <div class="panels" data-panels data-reveal style="--d:100">
       <article class="panel is-active">
         <img decoding="async" src="https://images.unsplash.com/photo-1718535236402-d433e8ecbbe1?auto=format&fit=crop&w=1400&q=70" srcset="https://images.unsplash.com/photo-1718535236402-d433e8ecbbe1?auto=format&fit=crop&w=640&q=70 640w, https://images.unsplash.com/photo-1718535236402-d433e8ecbbe1?auto=format&fit=crop&w=960&q=70 960w, https://images.unsplash.com/photo-1718535236402-d433e8ecbbe1?auto=format&fit=crop&w=1400&q=70 1400w" sizes="(max-width: 760px) 100vw, 860px" alt="" loading="lazy">
-        <button class="panel__hit" type="button" aria-expanded="true" aria-label="World-class universities"></button>
+        <button class="panel__hit" type="button" aria-expanded="true" aria-label="12 Ranked Irish Institutions (QS Europe 2026)"></button>
         <div class="panel__bar"><i></i></div>
-        <div class="panel__tab" aria-hidden="true"><span class="panel__num">01</span><span class="panel__name">World-class universities</span></div>
+        <div class="panel__tab" aria-hidden="true"><span class="panel__num">01</span><span class="panel__name">12 Ranked Institutions</span></div>
         <div class="panel__body">
           <span class="panel__chip"><i><svg><use href="#i-award"/></svg></i>12 in QS Europe 2026</span>
-          <h3>World-class universities</h3>
+          <h3>12 Ranked Irish Institutions (QS Europe 2026)</h3>
           <p>Seven historic universities and a network of technological universities, with twelve Irish institutions in the QS World University Rankings: Europe 2026.</p>
         </div>
       </article>
       <article class="panel">
         <img decoding="async" src="https://images.unsplash.com/photo-1542375438-1a6be67f91d9?auto=format&fit=crop&w=1400&q=70" srcset="https://images.unsplash.com/photo-1542375438-1a6be67f91d9?auto=format&fit=crop&w=640&q=70 640w, https://images.unsplash.com/photo-1542375438-1a6be67f91d9?auto=format&fit=crop&w=960&q=70 960w, https://images.unsplash.com/photo-1542375438-1a6be67f91d9?auto=format&fit=crop&w=1400&q=70 1400w" sizes="(max-width: 760px) 100vw, 860px" alt="" loading="lazy">
-        <button class="panel__hit" type="button" aria-expanded="false" aria-label="One-year Master's, hands-on teaching"></button>
+        <button class="panel__hit" type="button" aria-expanded="false" aria-label="Intensive 1-Year Master's Options"></button>
         <div class="panel__bar"><i></i></div>
-        <div class="panel__tab" aria-hidden="true"><span class="panel__num">02</span><span class="panel__name">One-year Master's</span></div>
+        <div class="panel__tab" aria-hidden="true"><span class="panel__num">02</span><span class="panel__name">1-Year Master's</span></div>
         <div class="panel__body">
           <span class="panel__chip"><i><svg><use href="#i-clock"/></svg></i>Graduate in 1 year</span>
-          <h3>One-year Master's, hands-on teaching</h3>
+          <h3>Intensive 1-Year Master's Options</h3>
           <p>Most taught Master's take just one year. Expect a distinctive, diverse curriculum with a high level of practical, industry-linked instruction.</p>
         </div>
       </article>
       <article class="panel">
         <img decoding="async" src="https://images.unsplash.com/photo-1662042494231-f8bc6fd93f2b?auto=format&fit=crop&w=1400&q=70" srcset="https://images.unsplash.com/photo-1662042494231-f8bc6fd93f2b?auto=format&fit=crop&w=640&q=70 640w, https://images.unsplash.com/photo-1662042494231-f8bc6fd93f2b?auto=format&fit=crop&w=960&q=70 960w, https://images.unsplash.com/photo-1662042494231-f8bc6fd93f2b?auto=format&fit=crop&w=1400&q=70 1400w" sizes="(max-width: 760px) 100vw, 860px" alt="" loading="lazy">
-        <button class="panel__hit" type="button" aria-expanded="false" aria-label="Stay and work after you graduate"></button>
+        <button class="panel__hit" type="button" aria-expanded="false" aria-label="Third Level Graduate Programme (Stamp 1G; rules apply)"></button>
         <div class="panel__bar"><i></i></div>
-        <div class="panel__tab" aria-hidden="true"><span class="panel__num">03</span><span class="panel__name">Stay after you graduate</span></div>
+        <div class="panel__tab" aria-hidden="true"><span class="panel__num">03</span><span class="panel__name">Graduate Programme</span></div>
         <div class="panel__body">
           <span class="panel__chip"><i><svg><use href="#i-cap"/></svg></i>Up to 2 years</span>
-          <h3>Stay and work after you graduate</h3>
+          <h3>Third Level Graduate Programme (Stamp 1G; rules apply)</h3>
           <p>The Third Level Graduate Programme lets you stay to find graduate work: 12 months after an honours degree, and up to two years after a Master's or PhD if you meet the renewal conditions. No sponsor needed.</p>
         </div>
       </article>
       <article class="panel">
         <img decoding="async" src="https://images.unsplash.com/photo-1631993753423-207208b8afa7?auto=format&fit=crop&w=1400&q=70" srcset="https://images.unsplash.com/photo-1631993753423-207208b8afa7?auto=format&fit=crop&w=640&q=70 640w, https://images.unsplash.com/photo-1631993753423-207208b8afa7?auto=format&fit=crop&w=960&q=70 960w, https://images.unsplash.com/photo-1631993753423-207208b8afa7?auto=format&fit=crop&w=1400&q=70 1400w" sizes="(max-width: 760px) 100vw, 860px" alt="" loading="lazy">
-        <button class="panel__hit" type="button" aria-expanded="false" aria-label="Europe's tech and pharma hub"></button>
+        <button class="panel__hit" type="button" aria-expanded="false" aria-label="Dublin &amp; Regional Tech, MedTech &amp; Pharma Hubs"></button>
         <div class="panel__bar"><i></i></div>
-        <div class="panel__tab" aria-hidden="true"><span class="panel__num">04</span><span class="panel__name">Europe's tech hub</span></div>
+        <div class="panel__tab" aria-hidden="true"><span class="panel__num">04</span><span class="panel__name">Tech, MedTech &amp; Pharma</span></div>
         <div class="panel__body">
           <span class="panel__chip"><i><svg><use href="#i-briefcase"/></svg></i>Global employers</span>
-          <h3>Europe's tech and pharma hub</h3>
+          <h3>Dublin &amp; Regional Tech, MedTech &amp; Pharma Hubs</h3>
           <p>The European headquarters of the world's largest technology and pharmaceutical companies sit here, many of them along Dublin's Docklands.</p>
         </div>
       </article>
       <article class="panel">
         <img decoding="async" src="https://images.unsplash.com/photo-1723814095552-29daae380d76?auto=format&fit=crop&w=1400&q=70" srcset="https://images.unsplash.com/photo-1723814095552-29daae380d76?auto=format&fit=crop&w=640&q=70 640w, https://images.unsplash.com/photo-1723814095552-29daae380d76?auto=format&fit=crop&w=960&q=70 960w, https://images.unsplash.com/photo-1723814095552-29daae380d76?auto=format&fit=crop&w=1400&q=70 1400w" sizes="(max-width: 760px) 100vw, 860px" alt="" loading="lazy">
-        <button class="panel__hit" type="button" aria-expanded="false" aria-label="English-speaking, inside the EU"></button>
+        <button class="panel__hit" type="button" aria-expanded="false" aria-label="English-Taught Degrees Inside the EU"></button>
         <div class="panel__bar"><i></i></div>
         <div class="panel__tab" aria-hidden="true"><span class="panel__num">05</span><span class="panel__name">English + EU</span></div>
         <div class="panel__body">
           <span class="panel__chip"><i><svg><use href="#i-globe"/></svg></i>English + EU</span>
-          <h3>English-speaking, inside the EU</h3>
+          <h3>English-Taught Degrees Inside the EU</h3>
           <p>Study in English inside the European Union, with the rest of Europe a short flight away.</p>
         </div>
       </article>
@@ -433,7 +438,7 @@
 <section class="newsban" id="news" aria-labelledby="news-label" data-news>
   <div class="wrap">
     <div class="newsban__head">
-      <h2 class="newsban__label" id="news-label"><span class="live-dot" aria-hidden="true"></span>Ireland news <small data-news-status>Study &amp; work</small></h2>
+      <h2 class="newsban__label" id="news-label"><span class="live-dot" aria-hidden="true"></span>Ireland Education &amp; Career Updates <small data-news-status>Study &amp; work</small></h2>
       <div class="newsban__nav">
         <span class="newsban__count" data-news-count aria-hidden="true"></span>
         <button type="button" data-news-prev aria-label="Previous story"><svg aria-hidden="true"><use href="#i-chev-l"/></svg></button>
@@ -453,15 +458,131 @@
   </div>
 </section>
 
+<!-- ======================= HOW IT WORKS ======================= -->
+<!-- Added 19 Dec 2026; stepper layout ("C") 19 Dec 2026. Seven steps in order, each ending in a milestone.
+     Steps 1-6 happen before you fly; step 7 is in Ireland (amber). The copy restates what What we do,
+     Settle in Ireland and the FAQ already say: no new claims, no figures.
+     Every step is in the HTML as a plain ordered list, so it reads in full without JavaScript and to
+     search engines. main.js (initHowStepper) turns it into tabs: the step bar picks one step, the
+     panel shows it, Previous/Next walk through them. Phones get a swipeable row of chips instead. -->
+<section class="section layered hw" id="how" aria-labelledby="how-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <p class="kicker" data-reveal>How it works</p>
+        <h2 class="h-l split" id="how-title" data-split>Seven steps from your first call to your first week in Ireland.</h2>
+      </div>
+      <p class="lede" data-reveal style="--d:150">One team in Chennai and Dubai works through every step with you. Each step ends with a clear milestone, so you always know where your application stands.</p>
+    </div>
+
+    <div class="hw-stepper" data-hw data-reveal style="--d:100">
+      <div class="hw-navwrap" data-hw-navwrap hidden>
+        <span class="hw-progress" aria-hidden="true"><span class="hw-progress__fill"></span></span>
+        <div class="hw-nav" role="tablist" aria-label="Seven steps to study in Ireland" data-hw-nav>
+          <button class="hw-tab" type="button" role="tab" id="hw-tab-1" aria-controls="hw-step-1" aria-selected="false" tabindex="-1"><span class="hw-tab__n" aria-hidden="true">01</span><span class="hw-tab__l"><span class="sr-only">Step 1: </span>Consultation</span></button>
+          <button class="hw-tab" type="button" role="tab" id="hw-tab-2" aria-controls="hw-step-2" aria-selected="false" tabindex="-1"><span class="hw-tab__n" aria-hidden="true">02</span><span class="hw-tab__l"><span class="sr-only">Step 2: </span>English test</span></button>
+          <button class="hw-tab" type="button" role="tab" id="hw-tab-3" aria-controls="hw-step-3" aria-selected="false" tabindex="-1"><span class="hw-tab__n" aria-hidden="true">03</span><span class="hw-tab__l"><span class="sr-only">Step 3: </span>Applications</span></button>
+          <button class="hw-tab" type="button" role="tab" id="hw-tab-4" aria-controls="hw-step-4" aria-selected="false" tabindex="-1"><span class="hw-tab__n" aria-hidden="true">04</span><span class="hw-tab__l"><span class="sr-only">Step 4: </span>Documents</span></button>
+          <button class="hw-tab" type="button" role="tab" id="hw-tab-5" aria-controls="hw-step-5" aria-selected="false" tabindex="-1"><span class="hw-tab__n" aria-hidden="true">05</span><span class="hw-tab__l"><span class="sr-only">Step 5: </span>Funding</span></button>
+          <button class="hw-tab" type="button" role="tab" id="hw-tab-6" aria-controls="hw-step-6" aria-selected="false" tabindex="-1"><span class="hw-tab__n" aria-hidden="true">06</span><span class="hw-tab__l"><span class="sr-only">Step 6: </span>Student visa</span></button>
+          <button class="hw-tab hw-tab--ie" type="button" role="tab" id="hw-tab-7" aria-controls="hw-step-7" aria-selected="false" tabindex="-1"><span class="hw-tab__n" aria-hidden="true">07</span><span class="hw-tab__l"><span class="sr-only">Step 7: </span>Arrival</span></button>
+        </div>
+      </div>
+
+      <div class="hw-main">
+        <div class="hw-panel" data-hw-panel>
+          <ol class="hw-steps" role="list" aria-label="Seven steps to study in Ireland" data-hw-steps>
+            <li class="hw-step" id="hw-step-1">
+              <span class="hw-step__n" aria-hidden="true">01</span>
+              <div class="hw-step__body">
+                <p class="hw-step__when">Step 01 of 07 &middot; Before you fly</p>
+                <h3 class="hw-step__h">Free career consultation</h3>
+                <p class="hw-step__p">A free one-to-one session on your profile, goals and budget, and the study and career pathways open to you in Ireland.</p>
+                <p class="hw-step__ms"><span>Milestone</span><b>Your options, mapped</b></p>
+              </div>
+            </li>
+            <li class="hw-step" id="hw-step-2">
+              <span class="hw-step__n" aria-hidden="true">02</span>
+              <div class="hw-step__body">
+                <p class="hw-step__when">Step 02 of 07 &middot; Before you fly</p>
+                <h3 class="hw-step__h">English test preparation</h3>
+                <p class="hw-step__p">Prep for IELTS, PTE Academic, TOEFL or the Duolingo English Test, with free study materials and mock tests. We book your test at a centre your institution accepts.</p>
+                <p class="hw-step__ms"><span>Milestone</span><b>Your official test, booked</b></p>
+              </div>
+            </li>
+            <li class="hw-step" id="hw-step-3">
+              <span class="hw-step__n" aria-hidden="true">03</span>
+              <div class="hw-step__body">
+                <p class="hw-step__when">Step 03 of 07 &middot; Before you fly</p>
+                <h3 class="hw-step__h">Shortlist and applications</h3>
+                <p class="hw-step__p">Best-fit courses across Leinster, Munster, Connacht and Ulster, checked against Ireland's official registers. We explain module structures, credit requirements and placement years before you decide.</p>
+                <p class="hw-step__ms"><span>Milestone</span><b>A shortlist with every deadline</b></p>
+              </div>
+            </li>
+            <li class="hw-step" id="hw-step-4">
+              <span class="hw-step__n" aria-hidden="true">04</span>
+              <div class="hw-step__body">
+                <p class="hw-step__when">Step 04 of 07 &middot; Before you fly</p>
+                <h3 class="hw-step__h">Documents and offer</h3>
+                <p class="hw-step__p">Statement of Purpose coaching, references and transcripts, reviewed with you before you submit. Once you accept an offer and pay your fees, your institution issues a Letter of Acceptance.</p>
+                <p class="hw-step__ms"><span>Milestone</span><b>Letter of Acceptance</b></p>
+              </div>
+            </li>
+            <li class="hw-step" id="hw-step-5">
+              <span class="hw-step__n" aria-hidden="true">05</span>
+              <div class="hw-step__body">
+                <p class="hw-step__when">Step 05 of 07 &middot; Before you fly</p>
+                <h3 class="hw-step__h">Loans and scholarships</h3>
+                <p class="hw-step__p">Collateral and non-collateral education loans through our partner lenders, scholarships matched to your profile, and a clear financial profile for the proof-of-funds requirement.</p>
+                <p class="hw-step__ms"><span>Milestone</span><b>Funding and proof of funds ready</b></p>
+              </div>
+            </li>
+            <li class="hw-step" id="hw-step-6">
+              <span class="hw-step__n" aria-hidden="true">06</span>
+              <div class="hw-step__body">
+                <p class="hw-step__when">Step 06 of 07 &middot; Before you fly</p>
+                <h3 class="hw-step__h">Irish Student Visa</h3>
+                <p class="hw-step__p">Your Letter of Acceptance, private medical insurance and evidence of funds in one consistent AVATS application. The decision rests with Ireland's immigration authorities.</p>
+                <p class="hw-step__ms"><span>Milestone</span><b>Visa application submitted</b></p>
+              </div>
+            </li>
+            <li class="hw-step hw-step--ie" id="hw-step-7">
+              <span class="hw-step__n" aria-hidden="true">07</span>
+              <div class="hw-step__body">
+                <p class="hw-step__when">Step 07 of 07 &middot; In Ireland</p>
+                <h3 class="hw-step__h">Arrival and first weeks</h3>
+                <p class="hw-step__p">Accommodation, a GP, your PPS number, a bank account and permitted part-time work, sorted with you. You register for your Irish Residence Permit within 90 days of arriving.</p>
+                <p class="hw-step__ms"><span>Milestone</span><b>Residence permit registered</b></p>
+              </div>
+            </li>
+          </ol>
+          <div class="hw-pager" data-hw-pager hidden>
+            <button class="hw-pager__btn" type="button" data-hw-prev aria-label="Previous step"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Previous</span></button>
+            <button class="hw-pager__btn hw-pager__btn--next" type="button" data-hw-next aria-label="Next step"><span>Next step</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+          </div>
+          <p class="sr-only" aria-live="polite" data-hw-status></p>
+        </div>
+
+        <aside class="hw-cta" aria-label="Start with step one">
+          <p class="hw-cta__h">Step one is free.</p>
+          <p class="hw-cta__p">Talk your plans through with a counsellor from our Chennai or Dubai office.</p>
+          <a class="btn" href="#contact" data-scroll-to="contact" data-cta="how">Book Free Counselling <svg><use href="#i-arrow"/></svg></a>
+          <a class="link hw-cta__next" href="#relocate" data-scroll-to="relocate">Next: Settle in Ireland</a>
+        </aside>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- ======================= SERVICES ======================= -->
 <section class="section layered fit" id="services">
   <div class="wrap">
     <div class="sec-head">
       <div>
         <p class="kicker" data-reveal>What we do</p>
-        <h2 class="h-l split" data-split>Nine ways we carry you to Ireland.</h2>
+        <h2 class="h-l split" data-split>Nine Ways We Support Your Move to Ireland — End to End.</h2>
       </div>
-      <p class="lede" data-reveal style="--d:150">We review every profile against the official study-permission requirements, then pick the pathway that fits. Tap any service for the details.</p>
+      <p class="lede" data-reveal style="--d:150">Profile-first planning aligned to Irish immigration rules, from course selection to arrival.</p>
     </div>
 
     <div class="bento" data-bento>
@@ -513,8 +634,8 @@
     </div>
 
     <div class="services-note" data-reveal>
-      <span>Not sure which service you need? Start with a free counselling session.</span>
-      <a class="link" href="#contact" data-scroll-to="contact" data-cta="services">Book free counselling</a>
+      <span>Not sure where to start?</span>
+      <a class="link" href="#contact" data-scroll-to="contact" data-cta="services">Get a 1-on-1 Ireland Roadmap</a>
     </div>
   </div>
 </section>
@@ -535,17 +656,17 @@
       <div class="svc-copy" data-svc-copy="0"><p>Tutee Connect offers a career consultation free of cost. We review your profile with you, show you and your family the study and career pathways open to you in Ireland, and advise you through every phase of the application.</p></div>
       <div class="svc-copy" data-svc-copy="1" hidden><p>We prepare you for English language tests (IELTS, PTE Academic, TOEFL, Duolingo English Test) and admission tests such as the GMAT where Irish universities require them, with free study materials and mock tests.</p><p>If you need a full course, you can join one through our partner training institutes. When you're ready, we book your official test at a centre your Irish institution accepts.</p></div>
       <div class="svc-copy" data-svc-copy="2" hidden><p>Based on your interests and academic record, our experts recommend best-fit courses and universities across Leinster, Munster, Connacht and Ulster.</p><p>We explain module structures, credit requirements, placement years and post-graduation prospects before you decide.</p></div>
-      <div class="svc-copy" data-svc-copy="3" hidden><p>We share samples, clear requirements and exact formatting for every key document: Statement of Purpose, academic references and transcripts.</p><p>Our admission experts review everything several times before you apply, so problems are caught early and your university applications are complete and well presented.</p></div>
+      <div class="svc-copy" data-svc-copy="3" hidden><p>We share samples, clear requirements and exact formatting for every key document: Statement of Purpose, academic references and transcripts.</p><p>We offer collaborative SOP coaching and review your application with you before submission, so problems are caught early and your university applications are complete and well presented.</p></div>
       <div class="svc-copy" data-svc-copy="4" hidden><p>We support your Irish Student Visa application step by step, from your Letter of Acceptance and private medical insurance to the online AVATS application.</p><p>Our processing team helps you build a clear financial profile and sponsor documents for the proof-of-funds requirement, so your application is complete and consistent. The decision itself rests with Ireland's immigration authorities, and no agent can guarantee it.</p></div>
       <div class="svc-copy" data-svc-copy="5" hidden><p>We map out a long-term pathway for your career in Ireland based on your profile and goals, then guide you through each stage: Student Visa, Third Level Graduate Programme, Critical Skills Employment Permit and Stamp 4 residence. Each stage is explained under Settle in Ireland, further down this page.</p></div>
-      <div class="svc-copy" data-svc-copy="6" hidden><p>Worried about proof of funds? We help you apply for collateral and non-collateral education loans through partner lenders, from national banks to private lenders, and connect you with the lender's team. Depending on the lender, a loan can cover tuition and accommodation.</p><p>Students with strong academics are guided on applying for merit-based scholarships and bursaries from their chosen Irish institutions.</p></div>
+      <div class="svc-copy" data-svc-copy="6" hidden><p>Collateral and non-collateral loan guidance, plus scholarship matching (eligibility applies). We help you apply for education loans through partner lenders, from national banks to private lenders, and connect you with the lender's team. Depending on the lender, a loan can cover tuition and accommodation.</p><p>Students with strong academics are guided on applying for merit-based scholarships and bursaries from their chosen Irish institutions.</p></div>
       <div class="svc-copy" data-svc-copy="7" hidden><p>In your first weeks in Ireland, your dedicated consultant helps you find secure accommodation, register for your Irish Residence Permit, find a GP and activate your medical insurance, apply for your PPS number, find permitted part-time work and open an Irish bank account.</p></div>
       <div class="svc-copy" data-svc-copy="8" hidden><p>Ireland does not normally grant dependant permission to students, so we are straight with you about the timeline: family reunification opens up once you hold a Critical Skills Employment Permit. We plan for it from the start and support you through every family application along the way.</p></div>
       <!-- static:services:end -->
     </div>
     <div class="sheet__foot">
       <button class="sheet__nav" type="button" data-sheet-prev aria-label="Previous service"><svg><use href="#i-chev-l"/></svg></button>
-      <a class="btn" href="#contact" data-sheet-cta data-cta="services-sheet">Request this service</a>
+      <a class="btn" href="#contact" data-sheet-cta data-cta="services-sheet">Book Free Counselling for This Step</a>
       <button class="sheet__nav" type="button" data-sheet-next aria-label="Next service"><svg><use href="#i-chev-r"/></svg></button>
     </div>
   </div>
@@ -558,9 +679,9 @@
     <div class="sec-head">
       <div>
         <p class="kicker" data-reveal>Top ranked universities</p>
-        <h2 class="h-l split" data-split>Pick your Irish university.</h2>
+        <h2 class="h-l split" data-split>Compare Ireland’s 12 Ranked Institutions &amp; Shortlist.</h2>
       </div>
-      <p class="lede" data-reveal style="--d:150">The twelve Irish institutions in the QS World University Rankings: Europe 2026, in order. Choose one on the departures board to see its boarding pass.</p>
+      <p class="lede" data-reveal style="--d:150">Filter by city, courses, and ranking (QS Europe 2026), add to your shortlist, or browse all 113 institutions.</p>
     </div>
 
     <div class="board-wrap">
@@ -581,7 +702,7 @@
           <li><button class="board__row" type="button" aria-pressed="false" data-rank="11" data-code="WAT" data-city="Waterford" data-name="South East Technological University, Waterford" data-type="Technological University" data-courses="199" data-subjects="Engineering, Business, Health Science, Computing, Architecture"><span class="board__rank">11</span><span class="flap" aria-hidden="true"><b>W</b><b>A</b><b>T</b></span><span class="board__name"><em>South East Technological University, Waterford</em><small>Waterford</small></span><span class="board__courses">199</span><svg class="board__go" aria-hidden="true"><use href="#i-chev-r"/></svg></button></li>
           <li><button class="board__row" type="button" aria-pressed="false" data-rank="12" data-code="DUB" data-city="Dublin" data-name="National College of Ireland" data-type="College" data-courses="51" data-subjects="Computing, Business, Data Analytics, Psychology, Fintech"><span class="board__rank">12</span><span class="flap" aria-hidden="true"><b>D</b><b>U</b><b>B</b></span><span class="board__name"><em>National College of Ireland</em><small>Dublin</small></span><span class="board__courses">51</span><svg class="board__go" aria-hidden="true"><use href="#i-chev-r"/></svg></button></li>
         </ol>
-        <div class="board__foot"><span>Course counts are eligible programmes on Ireland's official registers (<a href="https://www.irishimmigration.ie/coming-to-study-in-ireland/what-are-my-study-options/interim-list-of-eligible-programmes-ilep/" target="_blank" rel="noopener">ILEP</a>, July 2026; <a href="https://www.trustedireland.ie/" target="_blank" rel="noopener">TrustEd Ireland</a>, August 2026). Lists are changing as Ireland moves to TrustEd Ireland, so your counsellor checks each course. Ranking source: <a href="https://www.topuniversities.com/qs-europe-rankings" target="_blank" rel="noopener">QS Europe 2026</a>.</span><a class="link" style="color:var(--gold)" href="/universities">See all 113 institutions</a></div>
+        <div class="board__foot"><span>Course counts are eligible programmes on Ireland's official registers (<a href="https://www.irishimmigration.ie/coming-to-study-in-ireland/what-are-my-study-options/interim-list-of-eligible-programmes-ilep/" target="_blank" rel="noopener">ILEP</a>, July 2026; <a href="https://www.trustedireland.ie/" target="_blank" rel="noopener">TrustEd Ireland</a>, August 2026). Lists are changing as Ireland moves to TrustEd Ireland, so your counsellor checks each course. Ranking source: <a href="https://www.topuniversities.com/qs-europe-rankings" target="_blank" rel="noopener">QS Europe 2026</a>.</span><a class="link" style="color:var(--gold)" href="/universities">Browse All 113 Irish Institutions</a></div>
       </div>
 
       <article class="pass pass--big" data-pass aria-live="polite">
@@ -591,7 +712,7 @@
         <div class="pass__perf"></div>
         <div class="pass__foot"><div>Rank<b data-pass-rank>#1</b></div><div>Type<b data-pass-type>University</b></div><div>Courses<b data-pass-courses>1,655</b></div></div>
         <div class="pass__barcode" aria-hidden="true"></div>
-        <div class="pass__cta"><button class="pick" type="button" data-pass-pick aria-pressed="false"><i><svg aria-hidden="true"><use href="#i-plus"/></svg></i>Add to my shortlist</button><button class="btn btn--dark" type="button" data-pass-apply data-cta="universities">Get counselling for this university <svg><use href="#i-arrow"/></svg></button></div>
+        <div class="pass__cta"><button class="pick" type="button" data-pass-pick aria-pressed="false"><i><svg aria-hidden="true"><use href="#i-plus"/></svg></i>Add to My Shortlist</button><button class="btn btn--dark" type="button" data-pass-apply data-cta="universities">Book Counselling for This University <svg><use href="#i-arrow"/></svg></button></div>
       </article>
     </div>
 
@@ -605,7 +726,7 @@
     <div class="sec-head">
       <div>
         <p class="kicker" data-reveal>Funding your degree</p>
-        <h2 class="h-l split" data-split>Three ways to fund your studies in Ireland.</h2>
+        <h2 class="h-l split" data-split>Fund Your Irish Degree — Scholarships, Loans &amp; Work Rights.</h2>
       </div>
       <p class="lede" data-reveal style="--d:150">Studying abroad is a major investment, and you don't have to carry it alone. Mix scholarships, an education loan and part-time work into a plan that fits your family.</p>
     </div>
@@ -626,7 +747,7 @@
             <li><i><svg><use href="#i-award"/></svg></i><div><strong>Merit scholarships and grants</strong><span>Strong academic record? We match your profile to merit scholarships, bursaries and department scholarships from Irish universities, which can cover tuition in part or in full.</span></div></li>
             <li><i><svg><use href="#i-pen"/></svg></i><div><strong>Application support</strong><span>A compelling story wins. We help you write scholarship essays and prepare the supporting documents.</span></div></li>
           </ul>
-          <a class="btn btn--dark" href="#contact" data-scroll-to="contact" data-cta="funding-scholarships">Evaluate my scholarship profile <svg><use href="#i-arrow"/></svg></a>
+          <a class="btn btn--dark" href="#contact" data-scroll-to="contact" data-cta="funding-scholarships">Check Scholarship &amp; Bursary Fit <svg><use href="#i-arrow"/></svg></a>
         </div>
         <div class="pane__visual">
           <div class="frame"><img decoding="async" src="./assets/img/photos/team-working.jpg" alt="The Long Room of the Old Library, Trinity College Dublin" width="1400" height="933" loading="lazy">          </div>
@@ -635,7 +756,7 @@
 
       <div class="pane" role="tabpanel" id="pane-loan" aria-labelledby="tab-loan" hidden>
         <div>
-          <h3>Your Irish dream shouldn't break the bank.</h3>
+          <h3>Education Loans for Ireland — Collateral &amp; Non-Collateral.</h3>
           <p class="lede">We work with partner lenders, from national banks to private lenders, and help you apply for collateral and non-collateral education loans. Depending on the lender, a loan can cover tuition and accommodation.</p>
           <div class="loan-tags">
             <span><svg><use href="#i-check-c"/></svg>Non-collateral loans</span>
@@ -643,7 +764,7 @@
             <span><svg><use href="#i-check-c"/></svg>Tuition and accommodation</span>
             <span><svg><use href="#i-check-c"/></svg>Competitive interest rates</span>
           </div>
-          <a class="btn btn--dark" href="#contact" data-scroll-to="contact" data-cta="funding-loans">Check my loan eligibility <svg><use href="#i-arrow"/></svg></a>
+          <a class="btn btn--dark" href="#contact" data-scroll-to="contact" data-cta="funding-loans">Check Loan Eligibility <svg><use href="#i-arrow"/></svg></a>
         </div>
         <div class="pane__visual">
           <div class="logo-wall">
@@ -673,7 +794,7 @@
             <li><i><svg><use href="#i-trend"/></svg></i><div><strong>Fair hourly pay</strong><span>Retail assistant, warehouse and student ambassador roles, all paid at or above Ireland's statutory minimum wage.</span></div></li>
             <li><i><svg><use href="#i-shield"/></svg></i><div><strong>Repay loans sooner</strong><span>Earning while you study lets you start on your education loan early and ease the pressure at home.</span></div></li>
           </ul>
-          <a class="btn btn--dark" href="#contact" data-scroll-to="contact" data-cta="funding-work">Plan my part-time work <svg><use href="#i-arrow"/></svg></a>
+          <a class="btn btn--dark" href="#contact" data-scroll-to="contact" data-cta="funding-work">See Work Rules &amp; Budget Estimate <svg><use href="#i-arrow"/></svg></a>
         </div>
         <div class="pane__visual">
           <div class="week" data-week>
@@ -710,7 +831,7 @@
         <p class="kicker" data-reveal>Settle in Ireland</p>
         <h2 class="h-l split" data-split>From student to settled, one stop at a time.</h2>
       </div>
-      <p class="lede" data-reveal style="--d:150">Ireland offers a possible route from study into work and long-term residence. Each step has its own eligibility rules, decided by Ireland's immigration authorities, and nothing is guaranteed. Tap any stop on the route to see what it means and how we help.</p>
+      <p class="lede" data-reveal style="--d:150">Transparent pathway overview aligned with Irish immigration rules; eligibility and timelines vary, and nothing is guaranteed.</p>
     </div>
 
     <div class="route" data-route>
@@ -743,52 +864,121 @@
         <ul class="sd-help" data-sd data-sd-pane="2" hidden><li><svg aria-hidden="true"><use href="#i-check-c"/></svg><span>Matching your degree to eligible occupations</span></li><li><svg aria-hidden="true"><use href="#i-check-c"/></svg><span>Permit application support with your employer</span></li><li><svg aria-hidden="true"><use href="#i-check-c"/></svg><span>Family reunification applications and documents</span></li></ul>
         <ul class="sd-help" data-sd data-sd-pane="3" hidden><li><svg aria-hidden="true"><use href="#i-check-c"/></svg><span>Timing your Stamp 4 application</span></li><li><svg aria-hidden="true"><use href="#i-check-c"/></svg><span>Documents and immigration appointments</span></li><li><svg aria-hidden="true"><use href="#i-check-c"/></svg><span>Planning your long-term residence</span></li></ul>
         <!-- static:stops-help:end -->
-        <a class="btn btn--dark" href="#contact" data-scroll-to="contact" data-cta="settle">Talk to a counsellor</a>
+        <a class="btn btn--dark" href="#contact" data-scroll-to="contact" data-cta="settle">Book Pathway &amp; Visa Review</a>
       </div>
     </div>
 
     <div class="family-strip" data-reveal>
       <img decoding="async" src="./assets/img/photos/family.jpg" alt="Brightly painted Georgian doors on a Dublin terrace" width="320" height="240" loading="lazy">
-      <div><b>Relocating with your family?</b><p>Ireland does not normally grant dependant permission to students. Families reunite at the Critical Skills stage, and we plan for it from day one.</p></div>
-      <a class="btn" href="#contact" data-scroll-to="contact" data-cta="family">Get family visa help</a>
+      <div><b>Relocating with your family?</b><p>When your spouse or partner and children can join you depends on the permit you hold. See each one next.</p></div>
+      <a class="btn" href="#family" data-scroll-to="family">See When Family Can Join</a>
     </div>
   </div>
 </section>
 
+<!-- ======================= FAMILY ======================= -->
+<!-- Dec 2026: when a spouse or partner and children can join. Rules only as Citizens Information states them
+     ("Residence rights of family members", edited 11 June 2026; "Employment permits and family members", edited
+     19 May 2026), checked 19 December 2026; the Critical Skills line also matches enterprise.gov.ie. No figures.
+     Layout "B" (19 Dec 2026): one comparison table, a row per permission. On phones site.css turns each row into
+     a card; the explicit ARIA roles keep it a table for screen readers when its display changes. -->
+<section class="section layered fam" id="family" aria-labelledby="fam-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <p class="kicker" data-reveal>Bringing your family</p>
+        <h2 class="h-l split" id="fam-title" data-split>When your family can join you in Ireland.</h2>
+      </div>
+      <p class="lede" data-reveal style="--d:150">It depends on the permission you hold. Here is when your spouse or partner and your children can apply to join you, and how we plan for it from your first call.</p>
+    </div>
+
+    <div class="fam-tablewrap" data-reveal style="--d:100">
+      <table class="fam-table" role="table">
+        <caption class="sr-only">When your family can join you, by the permission you hold</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">Your permission</th>
+            <th scope="col" role="columnheader">When family can join</th>
+            <th scope="col" role="columnheader">What applies</th>
+            <th scope="col" role="columnheader">Spouse or partner&rsquo;s work</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          <tr class="fam-r fam-r--shut" role="row">
+            <th scope="row" role="rowheader"><span class="fam-r__name">Student permission</span><span class="fam-r__stamp">Stamp 2</span></th>
+            <td role="cell" class="fam-r__when"><span class="fam-chip">Not while you study</span></td>
+            <td role="cell" data-label="What applies">Your family cannot normally join you while you study in Ireland. <b>PhD students</b> are the exception, along with some recognised scholarship programmes.</td>
+            <td role="cell" data-label="Spouse or partner&rsquo;s work" class="fam-r__na">Not applicable</td>
+          </tr>
+          <tr class="fam-r fam-r--open" role="row">
+            <th scope="row" role="rowheader"><span class="fam-r__name">Critical Skills Employment Permit</span></th>
+            <td role="cell" class="fam-r__when"><span class="fam-chip">Straight away</span></td>
+            <td role="cell" data-label="What applies">Your spouse or de facto partner and dependent children can apply to join you with no waiting period.</td>
+            <td role="cell" data-label="Spouse or partner&rsquo;s work"><b>Stamp 1G</b> when they register, so they can work without an employment permit.</td>
+          </tr>
+          <tr class="fam-r fam-r--wait" role="row">
+            <th scope="row" role="rowheader"><span class="fam-r__name">General Employment Permit or Stamp 4</span></th>
+            <td role="cell" class="fam-r__when"><span class="fam-chip">After 12 months</span></td>
+            <td role="cell" data-label="What applies">Your family can apply after a 12-month wait, if you can show you can house and support them. Each application is assessed on its merits.</td>
+            <td role="cell" data-label="Spouse or partner&rsquo;s work">With a General Employment Permit: <b>Stamp 1G</b>, so they can work without a permit.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="fam-foot">
+      <dl class="fam-facts" data-reveal>
+        <div><dt><svg aria-hidden="true"><use href="#i-users"/></svg>Who counts as family</dt><dd>A spouse or a de facto partner (together for at least 2 years), and dependent children under 18.</dd></div>
+        <div><dt><svg aria-hidden="true"><use href="#i-passport"/></svg>Visas</dt><dd>Family members from countries that need a visa for Ireland, such as India, each apply for their own.</dd></div>
+        <div><dt><svg aria-hidden="true"><use href="#i-landing"/></svg>After they arrive</dt><dd>Your spouse or partner, and any child aged 16 or over, registers for an Irish Residence Permit.</dd></div>
+      </dl>
+      <div class="fam-help" data-reveal style="--d:150">
+        <p class="fam-help__h">We plan your family&rsquo;s timeline from day one.</p>
+        <p class="fam-help__p">Which permit to aim for, when your family can apply, and every family application and document, with the same counsellor beside you.</p>
+        <a class="btn" href="#contact" data-scroll-to="contact" data-cta="family">Review Family &amp; Relocation Options</a>
+      </div>
+    </div>
+    <p class="fam-help__src">Source: <a href="https://www.citizensinformation.ie/en/moving-country/moving-to-ireland/rights-of-residence-in-ireland/residence-rights-of-family-members/" target="_blank" rel="noopener">Citizens Information</a>, checked December 2026. Ireland&rsquo;s immigration authorities decide every application, and the rules can change.</p>
+  </div>
+</section>
+
 <!-- ======================= TESTIMONIALS ======================= -->
-<section class="section layered" id="testimonials" data-placeholder-content>
+<!-- Genuine 5-star reviews from Tutee Connect's Google Business listing, quoted word for word
+     (an ellipsis marks a cut). Only one review on the listing mentions Ireland (Nandini M.); the rest
+     are general study-abroad reviews that name no other country. Pulled 19 Dec 2026. -->
+<section class="section layered" id="testimonials">
   <div class="wrap">
     <div class="sec-head">
       <div>
         <p class="kicker" data-reveal>Student stories</p>
-        <h2 class="h-l split" data-split>What our Irish students say.</h2><p class="tc-illustrative">Illustrative examples: placeholder content, not real student reviews.</p>
+        <h2 class="h-l split" data-split>What our students say.</h2>
       </div>
-      <p class="lede" data-reveal style="--d:150">Parents, Master's students and PhD candidates across Dublin, Cork, Galway and beyond. Hover over a story to pause it.</p>
+      <p class="lede" data-reveal style="--d:150">Five-star reviews from students and parents on our Google listing, in their own words. Hover over a story to pause it, or <a class="link" href="https://maps.google.com/?cid=12091049584855982803" target="_blank" rel="noopener">read every review on Google</a>.</p>
     </div>
   </div>
   <div class="voices" data-reveal>
     <div class="marquee" style="--dur:70s">
       <div class="marquee__track">
-        <figure class="voice"><div class="voice__stars" aria-label="5 out of 5"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"My son got his visa for higher studies at one of the reputed Irish universities. Despite his complicated profile, the team made it happen."</blockquote><figcaption><span class="voice__av">R</span><div><b>Ramana S.</b><span>Parent of a student, Ireland</span></div></figcaption></figure>
-        <figure class="voice"><div class="voice__stars" aria-label="5 out of 5"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"Tutee Connect helped me prepare my visa documents perfectly, and my Irish Student Visa was approved on the very first attempt!"</blockquote><figcaption><span class="voice__av">P</span><div><b>Priya K.</b><span>Master's student, Dublin</span></div></figcaption></figure>
-        <figure class="voice"><div class="voice__stars" aria-label="5 out of 5"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"They didn't just help with the admission. The post-landing support for finding my accommodation in Cork was a lifesaver."</blockquote><figcaption><span class="voice__av">V</span><div><b>Vishal M.</b><span>Undergraduate, Cork</span></div></figcaption></figure>
-        <figure class="voice"><div class="voice__stars" aria-label="5 out of 5"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"I had a previous visa refusal and was losing hope. My coordinator turned it around and guided me through the entire documentation process."</blockquote><figcaption><span class="voice__av">S</span><div><b>Sneha R.</b><span>Graduate student, Galway</span></div></figcaption></figure>
-        <figure class="voice"><div class="voice__stars" aria-label="5 out of 5"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"The non-collateral education loan help is genuine. They connected me straight to their banking partners and sorted my financials in record time."</blockquote><figcaption><span class="voice__av">R</span><div><b>Rahul V.</b><span>Engineering, Limerick</span></div></figcaption></figure>
-        <figure class="voice" aria-hidden="true"><div class="voice__stars"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"My son got his visa for higher studies at one of the reputed Irish universities. Despite his complicated profile, the team made it happen."</blockquote><figcaption><span class="voice__av">R</span><div><b>Ramana S.</b><span>Parent of a student, Ireland</span></div></figcaption></figure>
-        <figure class="voice" aria-hidden="true"><div class="voice__stars"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"Tutee Connect helped me prepare my visa documents perfectly, and my Irish Student Visa was approved on the very first attempt!"</blockquote><figcaption><span class="voice__av">P</span><div><b>Priya K.</b><span>Master's student, Dublin</span></div></figcaption></figure>
-        <figure class="voice" aria-hidden="true"><div class="voice__stars"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"They didn't just help with the admission. The post-landing support for finding my accommodation in Cork was a lifesaver."</blockquote><figcaption><span class="voice__av">V</span><div><b>Vishal M.</b><span>Undergraduate, Cork</span></div></figcaption></figure>
-        <figure class="voice" aria-hidden="true"><div class="voice__stars"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"I had a previous visa refusal and was losing hope. My coordinator turned it around and guided me through the entire documentation process."</blockquote><figcaption><span class="voice__av">S</span><div><b>Sneha R.</b><span>Graduate student, Galway</span></div></figcaption></figure>
-        <figure class="voice" aria-hidden="true"><div class="voice__stars"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"The non-collateral education loan help is genuine. They connected me straight to their banking partners and sorted my financials in record time."</blockquote><figcaption><span class="voice__av">R</span><div><b>Rahul V.</b><span>Engineering, Limerick</span></div></figcaption></figure>
+        <figure class="voice"><div class="voice__stars" aria-label="5 out of 5"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"My experience with Tutee Connect for my higher studies move to Ireland has been exceptional from start to finish. … Thanks to their dedication, I am now settled and ready to begin my postgraduate journey in Dublin."</blockquote><figcaption><span class="voice__av">N</span><div><b>Nandini M.</b><span>Google review · Trinity College Dublin</span></div></figcaption></figure>
+        <figure class="voice"><div class="voice__stars" aria-label="5 out of 5"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"They handled everything smoothly—from passport application to university selection, accommodation, and visa processing. The team was professional, supportive, and made the entire process stress-free."</blockquote><figcaption><span class="voice__av">H</span><div><b>Hemanth A.</b><span>Google review</span></div></figcaption></figure>
+        <figure class="voice"><div class="voice__stars" aria-label="5 out of 5"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"As a working professional, I couldn’t devote much time to the process, but Tutee Connect took care of everything—right from LORs, SOPs, and college selection to applications and more."</blockquote><figcaption><span class="voice__av">A</span><div><b>Asha S.</b><span>Google review · Working professional</span></div></figcaption></figure>
+        <figure class="voice"><div class="voice__stars" aria-label="5 out of 5"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"My journey with them lasted for more than a year, starting from university selection, education loan, and documentation all the way through to my visa. Having their support throughout the process made everything much easier for me."</blockquote><figcaption><span class="voice__av">V</span><div><b>Vinusha G.</b><span>Google review</span></div></figcaption></figure>
+        <figure class="voice"><div class="voice__stars" aria-label="5 out of 5"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"Sincere thanks to Mr. Manikandan, Mr. Sasikumar &amp; Ms. Roja Shree of TC for their continued support and guidance throughout the process for my daughter … Their politeness &amp; patience are really appreciable."</blockquote><figcaption><span class="voice__av">S</span><div><b>Sudha J.</b><span>Google review · Parent of a student</span></div></figcaption></figure>
+        <figure class="voice" aria-hidden="true"><div class="voice__stars"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"My experience with Tutee Connect for my higher studies move to Ireland has been exceptional from start to finish. … Thanks to their dedication, I am now settled and ready to begin my postgraduate journey in Dublin."</blockquote><figcaption><span class="voice__av">N</span><div><b>Nandini M.</b><span>Google review · Trinity College Dublin</span></div></figcaption></figure>
+        <figure class="voice" aria-hidden="true"><div class="voice__stars"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"They handled everything smoothly—from passport application to university selection, accommodation, and visa processing. The team was professional, supportive, and made the entire process stress-free."</blockquote><figcaption><span class="voice__av">H</span><div><b>Hemanth A.</b><span>Google review</span></div></figcaption></figure>
+        <figure class="voice" aria-hidden="true"><div class="voice__stars"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"As a working professional, I couldn’t devote much time to the process, but Tutee Connect took care of everything—right from LORs, SOPs, and college selection to applications and more."</blockquote><figcaption><span class="voice__av">A</span><div><b>Asha S.</b><span>Google review · Working professional</span></div></figcaption></figure>
+        <figure class="voice" aria-hidden="true"><div class="voice__stars"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"My journey with them lasted for more than a year, starting from university selection, education loan, and documentation all the way through to my visa. Having their support throughout the process made everything much easier for me."</blockquote><figcaption><span class="voice__av">V</span><div><b>Vinusha G.</b><span>Google review</span></div></figcaption></figure>
+        <figure class="voice" aria-hidden="true"><div class="voice__stars"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"Sincere thanks to Mr. Manikandan, Mr. Sasikumar &amp; Ms. Roja Shree of TC for their continued support and guidance throughout the process for my daughter … Their politeness &amp; patience are really appreciable."</blockquote><figcaption><span class="voice__av">S</span><div><b>Sudha J.</b><span>Google review · Parent of a student</span></div></figcaption></figure>
       </div>
     </div>
     <div class="marquee marquee--rev" style="--dur:62s">
       <div class="marquee__track">
-        <figure class="voice"><div class="voice__stars" aria-label="5 out of 5"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"Their career consultation on the Graduate Programme and the Critical Skills pathway gave me exactly the clarity I needed before flying out."</blockquote><figcaption><span class="voice__av">A</span><div><b>Anita D.</b><span>MBA candidate, Maynooth</span></div></figcaption></figure>
-        <figure class="voice"><div class="voice__stars" aria-label="5 out of 5"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"The counselling opened my eyes to universities I hadn't even considered. Now I'm loving my term in Waterford!"</blockquote><figcaption><span class="voice__av">K</span><div><b>Karthik N.</b><span>Computer Science, Waterford</span></div></figcaption></figure>
-        <figure class="voice"><div class="voice__stars" aria-label="5 out of 5"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"From application essays to final visa prep, the whole journey felt personal. Highly recommended for anyone aiming for Ireland."</blockquote><figcaption><span class="voice__av">D</span><div><b>Divya P.</b><span>Data Science, Athlone</span></div></figcaption></figure>
-        <figure class="voice" aria-hidden="true"><div class="voice__stars"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"Their career consultation on the Graduate Programme and the Critical Skills pathway gave me exactly the clarity I needed before flying out."</blockquote><figcaption><span class="voice__av">A</span><div><b>Anita D.</b><span>MBA candidate, Maynooth</span></div></figcaption></figure>
-        <figure class="voice" aria-hidden="true"><div class="voice__stars"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"The counselling opened my eyes to universities I hadn't even considered. Now I'm loving my term in Waterford!"</blockquote><figcaption><span class="voice__av">K</span><div><b>Karthik N.</b><span>Computer Science, Waterford</span></div></figcaption></figure>
-        <figure class="voice" aria-hidden="true"><div class="voice__stars"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"From application essays to final visa prep, the whole journey felt personal. Highly recommended for anyone aiming for Ireland."</blockquote><figcaption><span class="voice__av">D</span><div><b>Divya P.</b><span>Data Science, Athlone</span></div></figcaption></figure>
+        <figure class="voice"><div class="voice__stars" aria-label="5 out of 5"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"I had a great experience with Tutee Connect, especially with my counsellor Roja … She helped me shortlist universities, refine my SOPs, and guided me through every step — often going beyond office hours just to make sure everything was perfect."</blockquote><figcaption><span class="voice__av">V</span><div><b>Vishal S.</b><span>Google review</span></div></figcaption></figure>
+        <figure class="voice"><div class="voice__stars" aria-label="5 out of 5"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"I was initially skeptical about availing their services, but the team exceeded my expectations in every aspect. … I would highly recommend their services to anyone seeking expert guidance."</blockquote><figcaption><span class="voice__av">J</span><div><b>Jeevi</b><span>Google review</span></div></figcaption></figure>
+        <figure class="voice"><div class="voice__stars" aria-label="5 out of 5"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"I had an excellent experience with Tutee Connect for my abroad studies process. … I would strongly recommend Tutee Connect, especially if you are looking for genuine guidance and proper support for studying abroad."</blockquote><figcaption><span class="voice__av">D</span><div><b>Deepan S.</b><span>Google review</span></div></figcaption></figure>
+        <figure class="voice" aria-hidden="true"><div class="voice__stars"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"I had a great experience with Tutee Connect, especially with my counsellor Roja … She helped me shortlist universities, refine my SOPs, and guided me through every step — often going beyond office hours just to make sure everything was perfect."</blockquote><figcaption><span class="voice__av">V</span><div><b>Vishal S.</b><span>Google review</span></div></figcaption></figure>
+        <figure class="voice" aria-hidden="true"><div class="voice__stars"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"I was initially skeptical about availing their services, but the team exceeded my expectations in every aspect. … I would highly recommend their services to anyone seeking expert guidance."</blockquote><figcaption><span class="voice__av">J</span><div><b>Jeevi</b><span>Google review</span></div></figcaption></figure>
+        <figure class="voice" aria-hidden="true"><div class="voice__stars"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div><blockquote>"I had an excellent experience with Tutee Connect for my abroad studies process. … I would strongly recommend Tutee Connect, especially if you are looking for genuine guidance and proper support for studying abroad."</blockquote><figcaption><span class="voice__av">D</span><div><b>Deepan S.</b><span>Google review</span></div></figcaption></figure>
       </div>
     </div>
   </div>
@@ -803,7 +993,7 @@
       <div class="faqed__side">
         <div class="sec-head faqed__head">
           <p class="kicker" data-reveal>FAQ</p>
-          <h2 class="h-l split" data-split>Study in Ireland: questions we hear every week.</h2>
+          <h2 class="h-l split" data-split>Ireland Admissions, Loans &amp; Visa FAQs for Families.</h2>
           <p class="lede" data-reveal style="--d:150">Open any question to read the answer. Anything else, ask us in a free counselling session.</p>
         </div>
         <nav class="faqed__topics" aria-label="FAQ topics" data-reveal style="--d:200">
@@ -814,8 +1004,8 @@
         </nav>
         <div class="faqed__ask" data-reveal style="--d:250">
           <p><b>Your question isn't here?</b> Ask a counsellor in a free session.</p>
-          <a class="btn btn--dark" href="#contact" data-scroll-to="contact" data-cta="faq">Ask us in a free session <svg><use href="#i-arrow"/></svg></a>
-          <a class="link faqed__dir" href="/universities">Or browse all 113 Irish institutions</a>
+          <a class="btn btn--dark" href="#contact" data-scroll-to="contact" data-cta="faq">Book a Free Ireland Strategy Call <svg><use href="#i-arrow"/></svg></a>
+          <a class="link faqed__dir" href="/universities">Browse All 113 Irish Institutions</a>
         </div>
       </div>
       <div class="faqed__main is-short">
@@ -849,7 +1039,7 @@
           <ul class="qlist">
             <li data-reveal style="--d:0"><details class="qa"><summary class="qbtn"><i><svg><use href="#i-briefcase"/></svg></i><span class="qbtn__q">Can I work while I study in Ireland?</span><svg class="qbtn__x"><use href="#i-plus"/></svg></summary><div class="qa__a">Yes. Students with Stamp 2 permission can work up to 20 hours a week during term, and up to 40 hours a week in June, July, August and September and from 15 December to 15 January, according to the <a href="https://www.irishimmigration.ie/coming-to-study-in-ireland/frequently-asked-questions-for-students/" target="_blank" rel="noopener">official FAQ for students</a> (checked October 2026).</div></details></li>
             <li class="faq-extra" id="faq-after-graduation" data-reveal style="--d:40"><details class="qa"><summary class="qbtn"><i><svg><use href="#i-cap"/></svg></i><span class="qbtn__q">How long can I stay in Ireland after I graduate?</span><svg class="qbtn__x"><use href="#i-plus"/></svg></summary><div class="qa__a">The Third Level Graduate Programme (Stamp 1G) lets you stay in Ireland to look for and take up graduate work after you finish. An honours degree at NFQ Level 8 earns 12 months. A Master's or PhD at Level 9 or above earns 12 months, and you can apply to renew it for a further 12 if you meet the conditions, including showing the steps you have taken to find work, so up to two years in total. See the <a href="https://www.irishimmigration.ie/my-situation-has-changed-since-i-arrived-in-ireland/third-level-graduate-programme/" target="_blank" rel="noopener">official Third Level Graduate Programme page</a> (checked October 2026). No employer sponsor is needed, which makes it a natural bridge into a Critical Skills Employment Permit.</div></details></li>
-            <li class="faq-extra" id="faq-family" data-reveal style="--d:80"><details class="qa"><summary class="qbtn"><i><svg><use href="#i-users"/></svg></i><span class="qbtn__q">Can my family relocate with me to Ireland?</span><svg class="qbtn__x"><use href="#i-plus"/></svg></summary><div class="qa__a">Not while you are a student. Immigration Service Delivery does not normally grant dependant permission to students (see the <a href="https://www.irishimmigration.ie/coming-to-study-in-ireland/frequently-asked-questions-for-students/" target="_blank" rel="noopener">official FAQ for students</a>, checked October 2026), and we'd rather tell you that up front. Family reunification opens up once you're working: a <a href="https://enterprise.gov.ie/en/what-we-do/workplace-and-skills/employment-permits/permit-types/critical-skills-employment-permit/" target="_blank" rel="noopener">Critical Skills Employment Permit</a> lets you apply for your partner and children to join you from the start, subject to immigration approval. We build that timeline into your plan from the start.</div></details></li>
+            <li class="faq-extra" id="faq-family" data-reveal style="--d:80"><details class="qa"><summary class="qbtn"><i><svg><use href="#i-users"/></svg></i><span class="qbtn__q">Can my family relocate with me to Ireland?</span><svg class="qbtn__x"><use href="#i-plus"/></svg></summary><div class="qa__a">Usually not while you are a student. Immigration Service Delivery does not normally grant dependant permission to students (see the <a href="https://www.irishimmigration.ie/coming-to-study-in-ireland/frequently-asked-questions-for-students/" target="_blank" rel="noopener">official FAQ for students</a>, checked October 2026), and we'd rather tell you that up front. PhD students are the exception, along with some recognised scholarship programmes. Family reunification opens up once you're working: a <a href="https://enterprise.gov.ie/en/what-we-do/workplace-and-skills/employment-permits/permit-types/critical-skills-employment-permit/" target="_blank" rel="noopener">Critical Skills Employment Permit</a> lets you apply for your partner and children to join you from the start, subject to immigration approval. We build that timeline into your plan from the start.</div></details></li>
           </ul>
         </div>
         <button class="faq-more" type="button" data-faq-more aria-expanded="false" aria-controls="faq-english faq-intakes faq-accommodation faq-loans faq-scholarships faq-after-graduation faq-family">More questions (7)<svg aria-hidden="true"><use href="#i-plus"/></svg></button>
@@ -870,9 +1060,9 @@
     <div class="checkin__head">
       <div>
         <p class="kicker" data-reveal>Free counselling</p>
-        <h2 class="h-l split" data-split>Check in for your free counselling session.</h2>
+        <h2 class="h-l split" data-split>Get Your Free Ireland Shortlist &amp; Counselling Call.</h2>
       </div>
-      <p class="lede" data-reveal style="--d:150">Fill in your boarding pass and an Ireland expert will call you with a personal route map: courses, universities, visa, funding and life after graduation.</p>
+      <p class="lede" data-reveal style="--d:150">Enter your details for a tailored university shortlist, tuition/loan estimate, and intake timeline on WhatsApp.</p>
     </div>
 
     <div class="ticket" data-ticket data-reveal="scale">
@@ -922,7 +1112,8 @@
                 <p class="prefs__foot"><span class="prefs__none">None yet, and it's optional.</span><a class="prefs__edit" href="/universities" target="_blank" rel="noopener">+ Add universities</a></p>
               </div>
               <input type="hidden" name="shortlist" value="" data-prefs-input>
-              <div class="tstep__row"><button class="btn btn--dark" type="button" data-tnext>Continue to contact details <svg><use href="#i-arrow"/></svg></button></div>
+              <div class="tstep__row"><button class="btn btn--dark" type="button" data-tnext>Get My Ireland Shortlist &amp; Call <svg><use href="#i-arrow"/></svg></button></div>
+              <p class="form-note form-note--promise">Includes intake timeline, fee range &amp; loan options on WhatsApp. No spam.</p>
             </fieldset>
             <fieldset class="tstep" data-tstep="2">
               <legend tabindex="-1">Where can we reach you?</legend>
@@ -989,18 +1180,20 @@
     <div class="footer__grid">
       <div class="footer__brand">
         <span class="footer__logo"><img decoding="async" src="./assets/img/logo/logo-official-208h.webp" alt="Tutee Connect, Study | Immigration" width="157" height="64" loading="lazy"></span>
-        <p>Study-abroad and immigration advice for students who want to study, work and settle overseas.</p>
+        <p>End-to-end study-abroad counselling, education loans, and visa guidance from Chennai &amp; Dubai.</p>
       </div>
       <div>
         <h4>Explore</h4>
         <ul class="footer__links">
           <li><a href="#why" data-scroll-to="why">Why Ireland</a></li>
+          <li><a href="#how" data-scroll-to="how">How it works</a></li>
           <li><a href="#services" data-scroll-to="services">What we do</a></li>
           <li><a href="#universities" data-scroll-to="universities">Universities</a></li>
           <li><a href="/universities">All universities</a></li>
           <li><a href="#news" data-scroll-to="news">In the news</a></li>
           <li><a href="#funding" data-scroll-to="funding">Funding</a></li>
-          <li><a href="#relocate" data-scroll-to="relocate">Residence &amp; family</a></li>
+          <li><a href="#relocate" data-scroll-to="relocate">Residence</a></li>
+          <li><a href="#family" data-scroll-to="family">Family</a></li>
           <li><a href="#faq" data-scroll-to="faq">FAQ</a></li>
           <li><a href="#contact" data-scroll-to="contact" data-cta="footer">Talk to a counsellor</a></li>
         </ul>
@@ -1013,13 +1206,13 @@
       <div>
         <h4>Talk to us</h4>
         <ul class="footer__contact">
-          <li><a href="https://wa.me/917358364959" target="_blank" rel="noopener noreferrer"><span class="footer__fi"><svg aria-hidden="true"><use href="#i-whatsapp"/></svg></span><span><small>WhatsApp</small>+91 73583 64959</span></a></li>
-          <li><a href="tel:+917358364959"><span class="footer__fi"><svg aria-hidden="true"><use href="#i-phone"/></svg></span><span><small>Call Chennai</small>+91 73583 64959</span></a></li>
-          <li><a href="tel:+971553799068"><span class="footer__fi"><svg aria-hidden="true"><use href="#i-phone"/></svg></span><span><small>Call Dubai</small>+971 55 379 9068</span></a></li>
+          <li><a href="https://wa.me/917358364959" target="_blank" rel="noopener noreferrer"><span class="footer__fi"><svg aria-hidden="true"><use href="#i-whatsapp"/></svg></span><span><small>WhatsApp · Chennai desk</small>+91 73583 64959</span></a></li>
+          <li><a href="tel:+917358364959"><span class="footer__fi"><svg aria-hidden="true"><use href="#i-phone"/></svg></span><span><small>Call · Chennai desk</small>+91 73583 64959</span></a></li>
+          <li><a href="tel:+971553799068"><span class="footer__fi"><svg aria-hidden="true"><use href="#i-phone"/></svg></span><span><small>Call · Dubai desk</small>+971 55 379 9068</span></a></li>
           <li><a href="mailto:info@tuteeconnect.com"><span class="footer__fi"><svg aria-hidden="true"><use href="#i-mail"/></svg></span><span><small>Email</small>info@tuteeconnect.com</span></a></li>
           <li><a href="https://www.tuteeconnect.com" target="_blank" rel="noopener noreferrer"><span class="footer__fi"><svg aria-hidden="true"><use href="#i-compass"/></svg></span><span><small>Website</small>www.tuteeconnect.com</span></a></li>
         </ul>
-        <p class="footer__note"><svg aria-hidden="true"><use href="#i-cal"/></svg>We reply within one working day</p>
+        <p class="footer__note"><svg aria-hidden="true"><use href="#i-cal"/></svg>Advisors reply within one working day (IST &amp; GST)</p>
         <p class="footer__addr"><svg aria-hidden="true"><use href="#i-pin"/></svg><span><b>Chennai</b>1st Floor, ALA Corner Complex, Virugambakkam, Chennai 600092</span></p>
         <p class="footer__addr"><svg aria-hidden="true"><use href="#i-pin"/></svg><span><b>Dubai</b>Tutee Connect LLC FZ, Meydan Grandstand, Dubai, UAE</span></p>
       </div>

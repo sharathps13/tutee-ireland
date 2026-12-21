@@ -45,9 +45,11 @@ way when editing copy.
 index.html                      landing page
 universities.html               institution directory
 assets/css/site.css             all styles
-assets/css/quicksand.css        body webfont, self-hosted
+assets/css/fonts.css            every webfont (Quicksand, Bricolage Grotesque, Caveat), self-hosted
+assets/fonts/                   their .woff2 files (latin, latin-ext and the other subsets Google serves)
 assets/js/boot.js               sets the `js` class before first paint (CSP forbids inline scripts)
 assets/js/hero-fx.js            the living hero photo (WebGL cinemagraph); window.TC_heroFx.snapshot(t) renders a frame for inspection
+                                (it returns a Promise when the hero draws in a Web Worker, as it does in current browsers)
 assets/js/main.js               every interaction on both pages
 assets/js/services-data.js      the nine services (title, tagline, icon id, description)
 assets/js/universities-data.js  113 institutions from Ireland's official registers
@@ -77,9 +79,10 @@ other.
 
 Most photographs are hot-linked from Unsplash (`images.unsplash.com`) under the Unsplash License,
 which allows free commercial use with no attribution required; the list is in
-`assets/img/photos/CREDITS.md`. The CSP in `netlify.toml` allows that host for images, plus
-`fonts.googleapis.com` / `fonts.gstatic.com` for the Bricolage Grotesque and Caveat fonts. Scripts
-remain same-origin only.
+`assets/img/photos/CREDITS.md`. The CSP in `netlify.toml` allows that host for images. Scripts
+remain same-origin only. All fonts are self-hosted (`assets/fonts/`, declared in
+`assets/css/fonts.css`), so the CSP's `fonts.googleapis.com` / `fonts.gstatic.com` allowances are no
+longer used; they can be dropped from the canonical `_tooling/netlify/netlify.toml`.
 
 ## The Tutee AI chat
 
@@ -125,10 +128,31 @@ CPU slowdown on throttled 4G. Keep these when editing, or the jank comes back:
   while off screen (`.is-offscreen`). SVG stroke or `box-shadow` animations repaint every frame.
 - **No `backdrop-filter` on things that move with the page** or sit over the live hero; phones also
   drop it from the fixed header, dock and filter bar.
-- **The hero canvas starts when the browser is idle:** its shader compiles in parallel
-  (`KHR_parallel_shader_compile`), and its masks are built in small slices that yield to the browser.
+- **The hero canvas starts late and draws off the page's thread.** `main.js` fetches `hero-fx.js`
+  only after the first paint plus two quiet seconds: compiling its shaders keeps the GPU busy for a
+  moment, and doing that during the first frames held them back. The WebGL then runs in a Web Worker
+  (`OffscreenCanvas`); browsers without that draw on the page, with the shader compiled in parallel
+  (`KHR_parallel_shader_compile`) and the masks built in small slices that yield to the browser. A
+  software-only GPU gets the still photo.
+- **The sections below the hero render lazily.** `site.css` gives them `content-visibility: auto`,
+  so the first paint lays out only the hero, and `initLazyRender` then draws each section once in
+  idle time so the browser knows its true height. Any code that scrolls to a section must call
+  `settleLayout()` first (`goToSection`, the hash on load, the FAQ deep link and plain `#` links
+  already do), or the smooth scroll aims at an estimated position. Nothing inside these sections may
+  reach outside its own box: the containment would clip it.
+- **The hero's scroll progress `--p` is not inherited** (`@property` in `site.css`) and is set on the
+  three elements that use it, so a scroll frame restyles three elements, not the whole hero.
+- **Fonts are self-hosted and preloaded** (`assets/css/fonts.css`): no third-party CSS blocks the
+  first paint, and text is never laid out twice for a late font swap.
 - **Photos carry `srcset`/`sizes` and `decoding="async"`**, so phones fetch small files and decoding
   never holds up a frame.
+
+Lighthouse (performance) after these changes: mobile 99–100 and desktop 99–100 in a fresh browser
+without a GPU (how PageSpeed Insights tests); mobile 98–100 and desktop 100 in an everyday browser
+(DevTools), where the page scored 76–82 and 96–98 before.
+In a brand-new browser profile on a machine with a real GPU, mobile varies between ~70 and ~97
+from run to run: Chrome compiles its GPU shaders from scratch there, which stalls the page's first
+second for any page.
 
 ## The institution dataset
 
@@ -210,21 +234,21 @@ There's no build step. Deploy the folder as-is to Netlify — `index.html` at th
 Netlify function and its environment variables; see `apps-script/README.md`. `serve.py`, `Start Local Server.command` and `README.md`
 are development-only and can be left out of the upload.
 
-## Placeholder testimonials
+## Testimonials (Google reviews)
 
-The student testimonials on this page are illustrative placeholders written during
-development, not real reviews. They carry an "Illustrative examples" label and the
-`data-placeholder-content` attribute (on the section and on the menu links to it).
-`assets/js/placeholders.js` hides everything with that attribute on the live
-`*tutee.netlify.app` host, so the placeholders show only on localhost and deploy previews.
+The Student stories section quotes genuine 5-star reviews from Tutee Connect's Google Business
+listing (pulled 19 December 2026). Each quote is a word-for-word excerpt; an ellipsis marks where
+a longer review was cut. Only one review on the listing mentions Ireland (Nandini M., Trinity
+College Dublin), so the other cards use general study-abroad reviews that name no other country.
 
-To publish genuine testimonials:
+When updating them:
 
-1. Get each student's written permission to publish their words, first name, course and year.
-2. Replace the placeholder cards with those quotes. Do not edit what a student wrote.
-3. Delete the `.tc-illustrative` label and remove `data-placeholder-content` from the
-   section and its menu links.
-4. Do not add `Review` or `AggregateRating` structured data for your own testimonials.
+1. Quote reviewers exactly. Do not edit what a reviewer wrote; cut with an ellipsis instead.
+2. Use 5-star reviews only, and prefer ones that mention Ireland as more come in.
+3. Do not add `Review` or `AggregateRating` structured data for your own testimonials.
+
+`assets/js/placeholders.js` still hides anything marked `data-placeholder-content` on the live
+hosts; nothing on this site carries that attribute any more.
 
 ## Analytics (off until configured)
 

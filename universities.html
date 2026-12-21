@@ -85,11 +85,9 @@
     ]
   }
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Caveat:wght@600;700&display=swap">
   <link rel="preload" href="./assets/fonts/quicksand-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./assets/css/quicksand.css">
+  <link rel="preload" href="./assets/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./assets/css/fonts.css">
   <link rel="preconnect" href="https://images.unsplash.com">
   <link rel="stylesheet" href="./assets/css/site.css">
   <script src="./assets/js/boot.js"></script>
@@ -159,13 +157,15 @@
       <a class="header__logo" href="/" data-scroll-to="top" aria-label="Tutee Connect home"><img class="header__brand" src="./assets/img/logo/logo-official-208h.webp" alt="Tutee Connect, Study | Immigration" width="157" height="64"></a>
       <nav class="nav" aria-label="Main">
         <a href="/#why" data-scroll-to="why" data-nav="why">Why Ireland</a>
+        <a href="/#how" data-scroll-to="how" data-nav="how">How it works</a>
         <a href="/#services" data-scroll-to="services" data-nav="services">Services</a>
         <a href="/#universities" data-scroll-to="universities" data-nav="universities">Universities</a>
         <a href="/#relocate" data-scroll-to="relocate" data-nav="relocate">Settle</a>
-        <a href="/#testimonials" data-scroll-to="testimonials" data-nav="testimonials" data-placeholder-content>Stories</a>
+        <a href="/#family" data-scroll-to="family" data-nav="family">Family</a>
+        <a href="/#testimonials" data-scroll-to="testimonials" data-nav="testimonials">Stories</a>
         <a href="/#faq" data-scroll-to="faq" data-nav="faq">FAQ</a>
       </nav>
-      <a class="btn header__cta" href="/#contact" data-scroll-to="contact" data-cta="directory-nav">Free counselling</a>
+      <a class="btn header__cta" href="/#contact" data-scroll-to="contact" data-cta="directory-nav">Free Counselling</a>
       <button class="menu-btn" type="button" data-menu-open aria-label="Open menu" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
     </div>
   </div>
@@ -177,13 +177,15 @@
     <div class="drawer__top"><span>Menu</span><button class="drawer__close" type="button" data-menu-close aria-label="Close menu"><svg><use href="#i-x"/></svg></button></div>
     <nav aria-label="Mobile">
       <a href="/#why" data-scroll-to="why">Why Ireland</a>
+      <a href="/#how" data-scroll-to="how">How it works</a>
       <a href="/#services" data-scroll-to="services">Services</a>
       <a href="/#universities" data-scroll-to="universities">Universities</a>
       <a href="/#relocate" data-scroll-to="relocate">Settle in Ireland</a>
-      <a href="/#testimonials" data-scroll-to="testimonials" data-placeholder-content>Stories</a>
+      <a href="/#family" data-scroll-to="family">Family</a>
+      <a href="/#testimonials" data-scroll-to="testimonials">Stories</a>
       <a href="/#faq" data-scroll-to="faq">FAQ</a>
     </nav>
-    <a class="btn btn--block" href="/#contact" data-scroll-to="contact" data-cta="directory-nav-mobile">Free counselling</a>
+    <a class="btn btn--block" href="/#contact" data-scroll-to="contact" data-cta="directory-nav-mobile">Free Counselling</a>
   </div>
 </div>
 
@@ -208,6 +210,11 @@
         <button class="search__clear hidden" type="button" aria-label="Clear search" data-uni-clear><svg><use href="#i-x"/></svg></button>
         <button class="btn" type="submit">Search</button>
       </form>
+      <!-- smart search (assets/js/uni-search.js): examples, then how many matched; the chips search a popular course -->
+      <div class="us-help" data-reveal style="--d:520">
+        <p class="us-hint" data-us-hint aria-live="polite">Try a name like Trinity, a course like Nursing, or a place like Galway.</p>
+        <div class="us-chips" data-us-chips role="group" aria-label="Popular courses"><button type="button" data-us-q="Computing">Computing</button><button type="button" data-us-q="Business">Business</button><button type="button" data-us-q="Engineering">Engineering</button><button type="button" data-us-q="Nursing">Nursing</button><button type="button" data-us-q="Law">Law</button></div>
+      </div>
       <div class="hero-pills" data-reveal style="--d:600">
         <span><b data-stat="ranked">12</b> in QS Europe 2026</span>
         <span><b data-stat="unis">7</b> universities</span>
@@ -432,7 +439,7 @@
   <span class="tray__count" data-tray-count>0</span>
   <div class="tray__names" data-tray-names aria-live="polite"></div>
   <button class="tray__clear" type="button" data-tray-clear aria-label="Clear shortlist"><svg><use href="#i-x"/></svg></button>
-  <button class="btn btn--dark" type="button" data-tray-apply data-cta="directory-tray">Book free counselling <svg><use href="#i-arrow"/></svg></button>
+  <button class="btn btn--dark" type="button" data-tray-apply data-cta="directory-tray">Book Free Counselling <svg><use href="#i-arrow"/></svg></button>
 </div>
 
 
@@ -441,18 +448,20 @@
     <div class="footer__grid">
       <div class="footer__brand">
         <span class="footer__logo"><img decoding="async" src="./assets/img/logo/logo-official-208h.webp" alt="Tutee Connect, Study | Immigration" width="157" height="64" loading="lazy"></span>
-        <p>Study-abroad and immigration advice for students who want to study, work and settle overseas.</p>
+        <p>End-to-end study-abroad counselling, education loans, and visa guidance from Chennai &amp; Dubai.</p>
       </div>
       <div>
         <h4>Explore</h4>
         <ul class="footer__links">
           <li><a href="/#why">Why Ireland</a></li>
+          <li><a href="/#how">How it works</a></li>
           <li><a href="/#services">What we do</a></li>
           <li><a href="/#universities">Universities</a></li>
           <li><a href="/universities">All universities</a></li>
           <li><a href="/#news">In the news</a></li>
           <li><a href="/#funding">Funding</a></li>
-          <li><a href="/#relocate">Residence &amp; family</a></li>
+          <li><a href="/#relocate">Residence</a></li>
+          <li><a href="/#family">Family</a></li>
           <li><a href="/#faq">FAQ</a></li>
           <li><a href="/#contact">Talk to a counsellor</a></li>
         </ul>
@@ -465,13 +474,13 @@
       <div>
         <h4>Talk to us</h4>
         <ul class="footer__contact">
-          <li><a href="https://wa.me/917358364959" target="_blank" rel="noopener noreferrer"><span class="footer__fi"><svg aria-hidden="true"><use href="#i-whatsapp"/></svg></span><span><small>WhatsApp</small>+91 73583 64959</span></a></li>
-          <li><a href="tel:+917358364959"><span class="footer__fi"><svg aria-hidden="true"><use href="#i-phone"/></svg></span><span><small>Call Chennai</small>+91 73583 64959</span></a></li>
-          <li><a href="tel:+971553799068"><span class="footer__fi"><svg aria-hidden="true"><use href="#i-phone"/></svg></span><span><small>Call Dubai</small>+971 55 379 9068</span></a></li>
+          <li><a href="https://wa.me/917358364959" target="_blank" rel="noopener noreferrer"><span class="footer__fi"><svg aria-hidden="true"><use href="#i-whatsapp"/></svg></span><span><small>WhatsApp · Chennai desk</small>+91 73583 64959</span></a></li>
+          <li><a href="tel:+917358364959"><span class="footer__fi"><svg aria-hidden="true"><use href="#i-phone"/></svg></span><span><small>Call · Chennai desk</small>+91 73583 64959</span></a></li>
+          <li><a href="tel:+971553799068"><span class="footer__fi"><svg aria-hidden="true"><use href="#i-phone"/></svg></span><span><small>Call · Dubai desk</small>+971 55 379 9068</span></a></li>
           <li><a href="mailto:info@tuteeconnect.com"><span class="footer__fi"><svg aria-hidden="true"><use href="#i-mail"/></svg></span><span><small>Email</small>info@tuteeconnect.com</span></a></li>
           <li><a href="https://www.tuteeconnect.com" target="_blank" rel="noopener noreferrer"><span class="footer__fi"><svg aria-hidden="true"><use href="#i-compass"/></svg></span><span><small>Website</small>www.tuteeconnect.com</span></a></li>
         </ul>
-        <p class="footer__note"><svg aria-hidden="true"><use href="#i-cal"/></svg>We reply within one working day</p>
+        <p class="footer__note"><svg aria-hidden="true"><use href="#i-cal"/></svg>Advisors reply within one working day (IST &amp; GST)</p>
         <p class="footer__addr"><svg aria-hidden="true"><use href="#i-pin"/></svg><span><b>Chennai</b>1st Floor, ALA Corner Complex, Virugambakkam, Chennai 600092</span></p>
         <p class="footer__addr"><svg aria-hidden="true"><use href="#i-pin"/></svg><span><b>Dubai</b>Tutee Connect LLC FZ, Meydan Grandstand, Dubai, UAE</span></p>
       </div>
@@ -525,6 +534,7 @@
 <script src="./assets/js/supabase-config.js" defer></script>
 <script src="./assets/js/supabase-data.js" defer></script>
 <script src="./assets/js/chat-brain.js" defer></script>
+<script src="./assets/js/uni-search.js" defer></script>
 <script src="./assets/js/main.js" defer></script>
 </body>
 </html>

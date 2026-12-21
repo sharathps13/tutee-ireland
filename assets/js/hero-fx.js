@@ -15,18 +15,31 @@
    follow the real edges of the cliffs. The original photo is the only
    picture used; nothing is generated.
 
-   Without WebGL, with reduced motion or with data saver on, nothing here
-   runs and the plain photo already in the page stays. main.js (loadHeroFx)
-   adds this script only after the page has loaded and the browser is idle.
+   Without WebGL (or with only a software renderer, which would draw this on
+   the CPU), with reduced motion or with data saver on, nothing here runs and
+   the plain photo already in the page stays. main.js (loadHeroFx) adds this
+   script only after the page has loaded and the browser is idle.
+
+   Where the browser can hand a canvas to a worker (OffscreenCanvas), this
+   same file also runs as that worker and does all the WebGL work there:
+   creating the context, compiling the shader (up to a second on some GPUs),
+   building the masks and drawing every frame. The page's main thread only
+   loads the photo and passes on size and visibility, so scrolling and taps
+   never wait for the hero. Other browsers run it on the page as before.
    ========================================================================== */
 (function () {
   'use strict';
 
-  var host = document.querySelector('[data-hero-fx]');
-  if (!host) return;
-  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var conn = navigator.connection || {};
-  if (reduce || conn.saveData) return;
+  var IN_WORKER = typeof document === 'undefined' && typeof self !== 'undefined' && typeof self.postMessage === 'function';
+  var SELF_URL = !IN_WORKER && document.currentScript ? document.currentScript.src : '';
+
+  if (!IN_WORKER) {
+    var host = document.querySelector('[data-hero-fx]');
+    if (!host) return;
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var conn = navigator.connection || {};
+    if (reduce || conn.saveData) return;
+  }
 
   // Same URLs as the fallback <img>'s srcset, so the browser reuses its download.
   var PHOTO = 'https://images.unsplash.com/photo-1591387091135-1bd5a83d27ab?auto=format&fit=crop&q=80&w=';
@@ -74,7 +87,7 @@
   // taps stay responsive while the masks are built.
   function yieldNow() {
     return new Promise(function (r) {
-      if (window.scheduler && scheduler.yield) scheduler.yield().then(r);
+      if (typeof scheduler !== 'undefined' && scheduler.yield) scheduler.yield().then(r);
       else setTimeout(r, 0);
     });
   }
@@ -287,108 +300,241 @@
     '}'
   ].join('\n');
 
+
   /* ------------------------------------------------------------------ *
-   * Setup
+   * Sizing (shared by the page and the worker)
    * ------------------------------------------------------------------ */
-  var canvas = document.createElement('canvas');
-  canvas.className = 'hero__fx';
-  canvas.setAttribute('aria-hidden', 'true');
-  var gl = canvas.getContext('webgl', { alpha: false, antialias: false, premultipliedAlpha: false, powerPreference: 'low-power' }) ||
-           canvas.getContext('experimental-webgl');
-  if (!gl) return;
-
-  // Compile and link are only queued here. Asking for COMPILE_STATUS or
-  // LINK_STATUS straight away makes the page wait for the GPU driver to finish
-  // compiling this large shader, which froze it for about a second. With
-  // KHR_parallel_shader_compile we poll once a frame until the driver is done.
-  function shader(type, src) {
-    var s = gl.createShader(type);
-    gl.shaderSource(s, src); gl.compileShader(s);
-    return s;
-  }
-  var vs = shader(gl.VERTEX_SHADER, VS), fs = shader(gl.FRAGMENT_SHADER, FS);
-  var prog = gl.createProgram();
-  gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
-  var parallel = gl.getExtension('KHR_parallel_shader_compile');
-
-  function whenLinked() {
-    return new Promise(function (resolve) {
-      (function check() {
-        if (parallel && !gl.getProgramParameter(prog, parallel.COMPLETION_STATUS_KHR)) { requestAnimationFrame(check); return; }
-        var ok = gl.getProgramParameter(prog, gl.LINK_STATUS);
-        if (!ok && window.console) console.warn(gl.getShaderInfoLog(fs) || gl.getProgramInfoLog(prog));
-        resolve(ok);
-      })();
-    });
-  }
-
-  var U = {};
-  function setupProgram() {
-    gl.useProgram(prog);
-    var buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
-    var aPos = gl.getAttribLocation(prog, 'aPos');
-    gl.enableVertexAttribArray(aPos);
-    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-    ['uImg', 'uMask', 'uRes', 'uTime', 'uAspect', 'uPos', 'uFocus', 'uZoom'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
-    gl.uniform1i(U.uImg, 0); gl.uniform1i(U.uMask, 1);
-    gl.uniform1f(U.uAspect, ASPECT);
-    gl.uniform2f(U.uPos, POS[0], POS[1]);
-    gl.uniform2f(U.uFocus, FOCUS[0], FOCUS[1]);
-    gl.uniform2f(U.uRes, canvas.width, canvas.height);
-  }
-
-  function texture(unit) {
-    var tx = gl.createTexture();
-    gl.activeTexture(gl.TEXTURE0 + unit);
-    gl.bindTexture(gl.TEXTURE_2D, tx);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    return tx;
-  }
-
   // Touch devices get a smaller drawing buffer: the photo sits under a shade and
   // moves slowly, so the softer canvas is invisible but the GPU saving is not.
-  var coarse = window.matchMedia('(pointer: coarse)').matches;
-  var dpr = Math.min(window.devicePixelRatio || 1, coarse ? 1 : 1.5);
-  var BUDGET = coarse ? 900000 : 2400000;
-  // The host's size is cached and refreshed by a ResizeObserver: reading
-  // clientWidth inside the 30 fps draw loop forced a layout on every frame.
-  var hostW = host.clientWidth, hostH = host.clientHeight;
-  if ('ResizeObserver' in window) {
-    new ResizeObserver(function (en) {
-      var r = en[0].contentRect; hostW = r.width; hostH = r.height;
-    }).observe(host);
-  }
-  function size() {
-    if (!('ResizeObserver' in window)) { hostW = host.clientWidth; hostH = host.clientHeight; }
+  function bufferSize(hostW, hostH, devicePixels, coarse) {
+    var dpr = Math.min(devicePixels || 1, coarse ? 1 : 1.5);
+    var budget = coarse ? 900000 : 2400000;
     var w = Math.max(1, Math.round(hostW * dpr));
     var h = Math.max(1, Math.round(hostH * dpr));
     // keep the pixel budget sane on very large screens
-    var scale = Math.min(1, Math.sqrt(BUDGET / (w * h)));
-    w = Math.round(w * scale); h = Math.round(h * scale);
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w; canvas.height = h;
-      gl.viewport(0, 0, w, h);
-      if (U.uRes) gl.uniform2f(U.uRes, w, h);
-    }
-    return { w: w, h: h };
+    var scale = Math.min(1, Math.sqrt(budget / (w * h)));
+    return { w: Math.round(w * scale), h: Math.round(h * scale) };
   }
 
   // Pick a photo width that keeps the visible crop sharp.
-  var dims = size();
-  var ca = dims.w / dims.h;
-  var visibleFrac = ca > ASPECT ? 1 : ca / ASPECT;
-  var need = dims.w / visibleFrac * 1.1;
-  var width = WIDTHS[WIDTHS.length - 1];
-  for (var i = 0; i < WIDTHS.length; i++) { if (WIDTHS[i] >= need) { width = WIDTHS[i]; break; } }
+  function photoWidth(dims) {
+    var ca = dims.w / dims.h;
+    var visibleFrac = ca > ASPECT ? 1 : ca / ASPECT;
+    var need = dims.w / visibleFrac * 1.1;
+    for (var i = 0; i < WIDTHS.length; i++) { if (WIDTHS[i] >= need) return WIDTHS[i]; }
+    return WIDTHS[WIDTHS.length - 1];
+  }
 
-  var img = new Image();
-  img.crossOrigin = 'anonymous';
-  img.decoding = 'async';
+  /* ------------------------------------------------------------------ *
+   * Renderer: everything that touches WebGL. `canvas` is the page's canvas
+   * or, in the worker, the OffscreenCanvas handed over by the page. `env`:
+   *   box()        the hero's size in CSS pixels, { w, h }
+   *   dpr, coarse  device pixel ratio and whether the pointer is a finger
+   *   raf, caf     the frame clock of whichever thread draws
+   *   poll(f)      calls f again soon (while the shader compiles)
+   *   canvas2d(w, h)  a scratch 2D canvas for reading the photo's pixels
+   *   firstFrame() called once the first frame is on the canvas
+   *   lost()       called if the GPU drops the context
+   * Returns null without a hardware-accelerated WebGL context.
+   * ------------------------------------------------------------------ */
+  function createRenderer(canvas, env) {
+    // A software renderer would draw this full-screen shader on the CPU, at
+    // the cost of every other frame on the page: keep the still photo then.
+    var attrs = { alpha: false, antialias: false, premultipliedAlpha: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true };
+    var gl = canvas.getContext('webgl', attrs) || (!IN_WORKER && canvas.getContext('experimental-webgl', attrs));
+    if (!gl) return null;
+
+    // Compile and link are only queued here. Asking for COMPILE_STATUS or
+    // LINK_STATUS straight away makes the page wait for the GPU driver to finish
+    // compiling this large shader, which froze it for about a second. With
+    // KHR_parallel_shader_compile we poll once a frame until the driver is done.
+    function shader(type, src) {
+      var s = gl.createShader(type);
+      gl.shaderSource(s, src); gl.compileShader(s);
+      return s;
+    }
+    var vs = shader(gl.VERTEX_SHADER, VS), fs = shader(gl.FRAGMENT_SHADER, FS);
+    var prog = gl.createProgram();
+    gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+    var parallel = gl.getExtension('KHR_parallel_shader_compile');
+
+    function whenLinked() {
+      return new Promise(function (resolve) {
+        (function check() {
+          if (parallel && !gl.getProgramParameter(prog, parallel.COMPLETION_STATUS_KHR)) { env.poll(check); return; }
+          var ok = gl.getProgramParameter(prog, gl.LINK_STATUS);
+          if (!ok && typeof console !== 'undefined') console.warn(gl.getShaderInfoLog(fs) || gl.getProgramInfoLog(prog));
+          resolve(ok);
+        })();
+      });
+    }
+
+    var U = {};
+    function setupProgram() {
+      gl.useProgram(prog);
+      var buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+      var aPos = gl.getAttribLocation(prog, 'aPos');
+      gl.enableVertexAttribArray(aPos);
+      gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+      ['uImg', 'uMask', 'uRes', 'uTime', 'uAspect', 'uPos', 'uFocus', 'uZoom'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+      gl.uniform1i(U.uImg, 0); gl.uniform1i(U.uMask, 1);
+      gl.uniform1f(U.uAspect, ASPECT);
+      gl.uniform2f(U.uPos, POS[0], POS[1]);
+      gl.uniform2f(U.uFocus, FOCUS[0], FOCUS[1]);
+      gl.uniform2f(U.uRes, canvas.width, canvas.height);
+    }
+
+    function texture(unit) {
+      var tx = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, tx);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      return tx;
+    }
+
+    function size() {
+      var b = env.box();
+      var d = bufferSize(b.w, b.h, env.dpr, env.coarse);
+      if (canvas.width !== d.w || canvas.height !== d.h) {
+        canvas.width = d.w; canvas.height = d.h;
+        gl.viewport(0, 0, d.w, d.h);
+        if (U.uRes) gl.uniform2f(U.uRes, d.w, d.h);
+      }
+      return d;
+    }
+    size();
+
+    // `photo`: the decoded photo (or a promise of it). Upload it, then build
+    // the masks from a small copy: they are blurred anyway, so 360px is plenty.
+    function prepare(photo) {
+      var MW = 360, MH = Math.round(MW / ASPECT);
+      return whenLinked().then(function (ok) {
+        if (!ok) throw new Error('shader');
+        setupProgram();
+        return photo;
+      }).then(function (src) {
+        texture(0);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, src);
+        var cx = env.canvas2d(MW, MH).getContext('2d', { willReadFrequently: true });
+        cx.drawImage(src, 0, 0, MW, MH);
+        var data = cx.getImageData(0, 0, MW, MH).data;
+        // the GPU has its own copy now; free the decoded photo early
+        if (src && typeof src.close === 'function') src.close();
+        return yieldNow().then(function () { return buildMask(data, MW, MH); });
+      }).then(function (mask) {
+        texture(1);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, MW, MH, 0, gl.RGBA, gl.UNSIGNED_BYTE, mask);
+      });
+    }
+
+    var running = false, raf = 0, shown = false, t0 = performance.now();
+    function draw(t) {
+      // slow 70s push in and out, like a locked-off camera on a long lens
+      var zoom = 1.025 + 0.045 * (0.5 - 0.5 * Math.cos(t * 2 * Math.PI / 70));
+      gl.uniform1f(U.uZoom, zoom);
+      gl.uniform1f(U.uTime, t);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
+    var last = 0;
+    function frame(now) {
+      raf = 0;
+      if (!running) return;
+      // 30 fps is plenty for slow natural motion and halves the GPU work
+      if (now - last < 32) { raf = env.raf(frame); return; }
+      last = now;
+      size();
+      draw((now - t0) / 1000);
+      if (!shown) { shown = true; env.firstFrame(); }
+      raf = env.raf(frame);
+    }
+    function play() { if (running) return; running = true; raf = env.raf(frame); }
+    function pause() { running = false; if (raf) env.caf(raf); raf = 0; }
+    // Inspection hook: render a given moment and read it back (used to verify
+    // that only sea, sky and grass move). Costs nothing unless called.
+    function snapshot(t) {
+      var d = size();
+      draw(t);
+      var px = new Uint8Array(d.w * d.h * 4);
+      gl.readPixels(0, 0, d.w, d.h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      return { w: d.w, h: d.h, data: px };
+    }
+    function onLost(e) { e.preventDefault(); pause(); env.lost(); }
+    canvas.addEventListener('webglcontextlost', onLost);
+    return { prepare: prepare, play: play, pause: pause, snapshot: snapshot };
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Worker side: draws on the OffscreenCanvas the page handed over
+   * ------------------------------------------------------------------ */
+  if (IN_WORKER) {
+    var hasRaf = typeof self.requestAnimationFrame === 'function';
+    var wr = null, wbox = { w: 1, h: 1 };
+    var wenv = {
+      box: function () { return wbox; },
+      dpr: 1, coarse: false,
+      raf: hasRaf ? function (f) { return self.requestAnimationFrame(f); } : function (f) { return setTimeout(function () { f(performance.now()); }, 16); },
+      caf: hasRaf ? function (id) { self.cancelAnimationFrame(id); } : function (id) { clearTimeout(id); },
+      // the canvas is not on the page yet while the shader compiles, so poll on a timer
+      poll: function (f) { setTimeout(f, 16); },
+      canvas2d: function (w, h) { return new OffscreenCanvas(w, h); },
+      firstFrame: function () { self.postMessage({ type: 'on' }); },
+      lost: function () { self.postMessage({ type: 'lost' }); }
+    };
+    // Can this browser draw WebGL on an OffscreenCanvas at all? If it can, but
+    // gave no accelerated context above, the page keeps the still photo; if it
+    // cannot, the page draws the hero itself instead.
+    var workerWebGL = function () {
+      try { return !!new OffscreenCanvas(1, 1).getContext('webgl'); } catch (err) { return false; }
+    };
+    self.onmessage = function (e) {
+      var m = e.data || {};
+      if (m.type === 'init') {
+        wbox = { w: m.w, h: m.h };
+        wenv.dpr = m.dpr; wenv.coarse = m.coarse;
+        try { wr = createRenderer(m.canvas, wenv); } catch (err) { wr = null; }
+        if (!wr) { self.postMessage({ type: 'fail', here: !workerWebGL() }); self.close(); }
+        return;
+      }
+      if (!wr) return;
+      if (m.type === 'size') wbox = { w: m.w, h: m.h };
+      else if (m.type === 'photo') {
+        wr.prepare(m.photo).then(function () { self.postMessage({ type: 'ready' }); },
+          function () { self.postMessage({ type: 'fail', here: false }); });
+      }
+      else if (m.type === 'play') wr.play();
+      else if (m.type === 'pause') wr.pause();
+      else if (m.type === 'snapshot') {
+        var s = wr.snapshot(m.t);
+        self.postMessage({ type: 'snapshot', id: m.id, w: s.w, h: s.h, data: s.data }, [s.data.buffer]);
+      }
+    };
+    return;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Page side
+   * ------------------------------------------------------------------ */
+  var coarse = window.matchMedia('(pointer: coarse)').matches;
+  var dpr = window.devicePixelRatio || 1;
+  // The host's size is cached and refreshed by a ResizeObserver: reading
+  // clientWidth inside the 30 fps draw loop forced a layout on every frame.
+  var hostW = host.clientWidth, hostH = host.clientHeight, onHostSize = null;
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(function (en) {
+      var r = en[0].contentRect; hostW = r.width; hostH = r.height;
+      if (onHostSize) onHostSize();
+    }).observe(host);
+  }
+  function box() {
+    if (!('ResizeObserver' in window)) { hostW = host.clientWidth; hostH = host.clientHeight; }
+    return { w: hostW, h: hostH };
+  }
+  var width = photoWidth(bufferSize(hostW, hostH, dpr, coarse));
 
   // Nothing here is needed for the first paint (the still photo is already on
   // screen), so it waits until the page has loaded and the browser is idle.
@@ -397,72 +543,111 @@
     if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true });
   }
 
-  function prepare() {
-    // Decode off the main thread first, so the GPU upload is a quick copy.
-    var decoded = window.createImageBitmap ? createImageBitmap(img).catch(function () { return img; }) : Promise.resolve(img);
-    var MW = 360, MH = Math.round(MW / ASPECT);   // the mask is blurred anyway; 360px is plenty
-    whenLinked().then(function (ok) {
-      if (!ok) throw new Error('shader');
-      setupProgram();
-      return decoded;
-    }).then(function (src) {
-      texture(0);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, src);
-      var c = document.createElement('canvas'); c.width = MW; c.height = MH;
-      var cx = c.getContext('2d', { willReadFrequently: true });
-      cx.drawImage(src, 0, 0, MW, MH);
-      var data = cx.getImageData(0, 0, MW, MH).data;
-      return yieldNow().then(function () { return buildMask(data, MW, MH); });
-    }).then(function (mask) {
-      texture(1);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, MW, MH, 0, gl.RGBA, gl.UNSIGNED_BYTE, mask);
-      host.appendChild(canvas);
-      start();
-    }).catch(function () { /* cross-origin or GPU trouble: keep the still photo */ });
-  }
-
-  img.onload = function () { whenIdle(prepare); };
+  var img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.decoding = 'async';
+  var photo = new Promise(function (resolve) {
+    img.onload = function () { whenIdle(function () { resolve(img); }); };
+  });
   whenIdle(function () { img.src = PHOTO + width; });
+  // Decode off the main thread first, so handing it to the GPU is a quick copy.
+  function decoded() {
+    return photo.then(function (im) {
+      if (!window.createImageBitmap) return im;
+      return (im.decode ? im.decode().catch(function () {}) : Promise.resolve())
+        .then(function () { return createImageBitmap(im); });
+    });
+  }
 
-  var running = false, visible = true, raf = 0, t0 = performance.now();
-  function draw(t) {
-    // slow 70s push in and out, like a locked-off camera on a long lens
-    var zoom = 1.025 + 0.045 * (0.5 - 0.5 * Math.cos(t * 2 * Math.PI / 70));
-    gl.uniform1f(U.uZoom, zoom);
-    gl.uniform1f(U.uTime, t);
-    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  function newCanvas() {
+    var c = document.createElement('canvas');
+    c.className = 'hero__fx';
+    c.setAttribute('aria-hidden', 'true');
+    return c;
   }
-  var last = 0;
-  function frame(now) {
-    raf = 0;
-    if (!running) return;
-    // 30 fps is plenty for slow natural motion and halves the GPU work
-    if (now - last < 32) { raf = requestAnimationFrame(frame); return; }
-    last = now;
-    size();
-    draw((now - t0) / 1000);
-    if (!canvas.classList.contains('is-on')) canvas.classList.add('is-on');
-    raf = requestAnimationFrame(frame);
-  }
-  // Inspection hook: render a given moment and read it back (used to verify
-  // that only sea, sky and grass move). Costs nothing unless called.
-  window.TC_heroFx = {
-    snapshot: function (t) {
-      var d = size();
-      draw(t);
-      var px = new Uint8Array(d.w * d.h * 4);
-      gl.readPixels(0, 0, d.w, d.h, gl.RGBA, gl.UNSIGNED_BYTE, px);
-      return { w: d.w, h: d.h, data: px };
-    }
-  };
-  function play() { if (running || !visible || document.hidden) return; running = true; raf = requestAnimationFrame(frame); }
-  function pause() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; }
-  function start() {
-    play();
+
+  // Runs the hero once its first frame can be drawn: shows the canvas and plays
+  // it only while the hero is on screen and the tab is visible.
+  var visible = true;
+  function start(canvas, ctl) {
+    function sync() { (visible && !document.hidden) ? ctl.play() : ctl.pause(); }
+    host.appendChild(canvas);
+    sync();
     if ('IntersectionObserver' in window) {
-      new IntersectionObserver(function (en) { visible = en[0].isIntersecting; visible ? play() : pause(); }).observe(host);
+      new IntersectionObserver(function (en) { visible = en[0].isIntersecting; sync(); }).observe(host);
     }
-    document.addEventListener('visibilitychange', function () { document.hidden ? pause() : play(); });
-    canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); pause(); canvas.remove(); });
+    document.addEventListener('visibilitychange', sync);
   }
+
+  // On the page's own thread: browsers that cannot draw WebGL in a worker.
+  function runHere() {
+    var canvas = newCanvas();
+    var r = createRenderer(canvas, {
+      box: box, dpr: dpr, coarse: coarse,
+      raf: function (f) { return requestAnimationFrame(f); },
+      caf: function (id) { cancelAnimationFrame(id); },
+      poll: function (f) { requestAnimationFrame(f); },
+      canvas2d: function (w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; },
+      firstFrame: function () { canvas.classList.add('is-on'); },
+      lost: function () { canvas.remove(); }
+    });
+    if (!r) return;
+    window.TC_heroFx = { snapshot: function (t) { return r.snapshot(t); } };
+    r.prepare(decoded().catch(function () { return img; }))
+      .then(function () { start(canvas, r); })
+      .catch(function () { /* cross-origin or GPU trouble: keep the still photo */ });
+  }
+
+  // In a worker: the page only forwards the photo, the hero's size and whether
+  // it is visible. Returns false if the canvas cannot be handed over.
+  function runInWorker() {
+    var canvas = newCanvas(), worker, off;
+    if (!SELF_URL || typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' ||
+        typeof canvas.transferControlToOffscreen !== 'function') return false;
+    try {
+      off = canvas.transferControlToOffscreen();
+      worker = new Worker(SELF_URL);
+    } catch (err) { return false; }
+    var done = false, snaps = {}, snapId = 0;
+    function end(here) {
+      if (done) return;
+      done = true;
+      worker.terminate();
+      canvas.remove();
+      if (here) runHere();
+    }
+    worker.onmessage = function (e) {
+      var m = e.data || {};
+      if (m.type === 'ready') {
+        start(canvas, {
+          play: function () { worker.postMessage({ type: 'play' }); },
+          pause: function () { worker.postMessage({ type: 'pause' }); }
+        });
+      }
+      else if (m.type === 'on') canvas.classList.add('is-on');
+      else if (m.type === 'lost') end(false);
+      else if (m.type === 'fail') end(m.here);
+      else if (m.type === 'snapshot' && snaps[m.id]) { snaps[m.id]({ w: m.w, h: m.h, data: m.data }); delete snaps[m.id]; }
+    };
+    // the worker script could not start (blocked or failed): draw on the page
+    worker.onerror = function () { end(true); };
+    worker.postMessage({ type: 'init', canvas: off, w: hostW, h: hostH, dpr: dpr, coarse: coarse }, [off]);
+    onHostSize = function () { if (!done) worker.postMessage({ type: 'size', w: hostW, h: hostH }); };
+    decoded().then(function (bmp) {
+      if (done) { if (bmp.close) bmp.close(); return; }
+      worker.postMessage({ type: 'photo', photo: bmp }, bmp.close ? [bmp] : []);
+    }).catch(function () { end(false); });
+    // Inspection hook; in the worker the frame comes back as a promise.
+    window.TC_heroFx = {
+      snapshot: function (t) {
+        return new Promise(function (resolve) {
+          var id = ++snapId; snaps[id] = resolve;
+          worker.postMessage({ type: 'snapshot', id: id, t: t });
+        });
+      }
+    };
+    return true;
+  }
+
+  if (!runInWorker()) runHere();
 })();

@@ -24,7 +24,7 @@ window.IE_SERVICES = [
     title: 'Documentation',
     tagline: 'Statements of purpose that stand out',
     icon: 'i-file',
-    desc: "We share samples, clear requirements and exact formatting for every key document: Statement of Purpose, academic references and transcripts.\n\nOur admission experts review everything several times before you apply, so problems are caught early and your university applications are complete and well presented."
+    desc: "We share samples, clear requirements and exact formatting for every key document: Statement of Purpose, academic references and transcripts.\n\nWe offer collaborative SOP coaching and review your application with you before submission, so problems are caught early and your university applications are complete and well presented."
   },
   {
     title: 'Study visa',
@@ -42,7 +42,7 @@ window.IE_SERVICES = [
     title: 'Financial aid',
     tagline: 'Loans and Irish scholarships',
     icon: 'i-landmark',
-    desc: "Worried about proof of funds? We help you apply for collateral and non-collateral education loans through partner lenders, from national banks to private lenders, and connect you with the lender's team. Depending on the lender, a loan can cover tuition and accommodation.\n\nStudents with strong academics are guided on applying for merit-based scholarships and bursaries from their chosen Irish institutions."
+    desc: "Collateral and non-collateral loan guidance, plus scholarship matching (eligibility applies). We help you apply for education loans through partner lenders, from national banks to private lenders, and connect you with the lender's team. Depending on the lender, a loan can cover tuition and accommodation.\n\nStudents with strong academics are guided on applying for merit-based scholarships and bursaries from their chosen Irish institutions."
   },
   {
     title: 'Post-landing',

@@ -303,17 +303,17 @@ p { margin: 0 0 1em; }
 }
 .hero__welcome b { font-family: var(--f-display); font-weight: 700; color: #fff; background: var(--shamrock-ink); padding: 3px 12px; border-radius: 999px; }
 /* The keyword H1 sits as a small line above the display slogan, which is a styled <p>. */
-.hero__kw { margin: -8px 0 14px; font-size: clamp(1rem, 1.5vw, 1.2rem); font-weight: 700; letter-spacing: 0; color: #b6f0d2; text-shadow: 0 1px 14px rgba(0,0,0,.35); }
+.hero__kw { margin: -8px 0 14px; font-size: clamp(.8rem, 1.1vw, .95rem); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #b6f0d2; text-shadow: 0 1px 14px rgba(0,0,0,.35); }
 .hero .hero__title { color: #fff; margin-bottom: 26px; text-wrap: balance; text-shadow: 0 2px 30px rgba(0,0,0,.25); }
-/* the slogan is a <p> since the H1 became the keyword line; keep the heading font it had as the H1 */
-.hero .hero__title { font-family: var(--f-display); font-optical-sizing: auto; }
+/* the H1 is the keyword-led headline; it is longer than the old slogan, so it runs smaller than .h-xl */
+.hero .hero__title { font-family: var(--f-display); font-optical-sizing: auto; font-size: clamp(2rem, 3.8vw, 3.4rem); line-height: 1.02; }
 .hero .hero__title .tri { display: inline-block; background: linear-gradient(90deg, #7ee2b0, #fff 55%, var(--amber-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.hero__lede { font-size: clamp(1.05rem, 1.4vw, 1.2rem); color: rgba(255,255,255,.86); max-width: 50ch; margin-bottom: 34px; }
+.hero__lede { font-size: clamp(1.05rem, 1.4vw, 1.2rem); color: rgba(255,255,255,.86); max-width: 50ch; margin-bottom: 26px; }
 .hero__ctas { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 46px; }
 
 .stamps { display: flex; flex-wrap: wrap; gap: 14px 22px; }
 /* above phone width the three stamps stay on one row: a long label wraps inside its stamp instead */
-@media (min-width: 521px) { .stamps { flex-wrap: nowrap; column-gap: clamp(10px, 1.8vw, 22px); } .stamp { flex: 0 1 auto; min-width: 0; } .stamp span { max-width: 13ch; text-wrap: balance; } }
+@media (min-width: 521px) { .stamps { flex-wrap: nowrap; column-gap: clamp(10px, 1.8vw, 22px); } .stamp { flex: 0 1 auto; min-width: 0; } .stamp span { max-width: 16ch; text-wrap: balance; } }
 .stamp {
   --c: var(--gold);
   position: relative; display: grid; padding: 10px 18px 11px; border: 2px dashed var(--c); border-radius: 12px;
@@ -1764,7 +1764,7 @@ body.has-tray .dock { bottom: 92px; }
   .hero { min-height: 0; padding: 96px 0 40px; }
   .hero__grid { gap: 34px; }
   .hero__welcome { margin-bottom: 16px; }
-  .hero__kw { margin: -4px 0 10px; font-size: .95rem; }
+  .hero__kw { margin: -4px 0 10px; font-size: .74rem; }
   .hero .hero__title { margin-bottom: 16px; }
   .hero__lede { margin-bottom: 22px; }
   .hero__ctas { gap: 10px; margin-bottom: 24px; }
@@ -1831,6 +1831,10 @@ body.has-tray .dock { bottom: 92px; }
    ========================================================================== */
 /* Infinite animations rest while they are off screen (main.js adds .is-offscreen). */
 .is-offscreen, .is-offscreen * { animation-play-state: paused !important; }
+/* The hero's scroll progress, set by main.js on every scroll frame on the three
+   elements that use it (.hero__bg, .hero__copy, .deck). Not inherited, so a
+   change restyles only those three, not everything inside them. */
+@property --p { syntax: '<number>'; inherits: false; initial-value: 0; }
 /* Once the live hero canvas is drawing over it, the still photo stops its slow zoom. */
 .hero__bg:has(.hero__fx.is-on) > img { animation: none; }
 
@@ -1847,6 +1851,15 @@ body.has-tray .dock { bottom: 92px; }
 .rail.on-dark-bg { background: rgba(8,40,34,.82); }
 /* The two scroll-progress indicators get their own layer, so updating them repaints nothing else. */
 .progress, .rail__fill { will-change: transform; }
+
+/* Home page: the sections below the hero are not laid out or painted until
+   they come near the screen, which makes the first paint far cheaper. main.js
+   (initLazyRender) draws each one once in idle time (.cv-warm) so the browser
+   remembers its real height (contain-intrinsic-size: auto): in-page links, the
+   progress bar and the scrollbar then use true positions. Nothing in these
+   sections reaches outside its own box, so the containment clips nothing. */
+.js #home ~ section, .js #home ~ .band { contain-intrinsic-size: auto 900px; }
+.js #home ~ section:not(.cv-warm), .js #home ~ .band:not(.cv-warm) { content-visibility: auto; }
 
 /* Ticker edge fades: gradient overlays in the band's own colour instead of a
    mask (a mask over a moving layer is re-applied on every frame). */
@@ -2593,3 +2606,265 @@ body.has-tray .cmpbar { bottom: 90px; }
   .stop { grid-template-columns: var(--dot) 1fr; }
   .family-strip img { width: 56px; height: 56px; }
 }
+
+/* ==========================================================================
+   19 Dec 2026: How it works (#how), between the news band and What we do.
+   Stepper layout ("C"): a bar of seven steps picks one, a large panel shows
+   it, Previous/Next walk through, and the free first step sits beside it.
+   Steps 1-6 happen before you fly (shamrock); step 7 is in Ireland (amber).
+   Without JavaScript the panel is a plain list of all seven steps (main.js
+   adds .is-tabs and the hidden attributes). Phones (and narrow tablets): the
+   step bar is a swipeable row of chips with a thin progress line under it.
+   ========================================================================== */
+.layered.hw { background-color: var(--paper); }
+.hw-navwrap[hidden], .hw-pager[hidden], .hw-step[hidden] { display: none; }
+
+/* --- the step bar --- */
+.hw-navwrap { position: relative; margin-bottom: 26px; }
+.hw-progress {
+  position: absolute; left: calc(100% / 14); right: calc(100% / 14); top: 23px; height: 4px;
+  border-radius: 4px; background: #e3ebe5; overflow: hidden;
+}
+.hw-progress__fill {
+  display: block; height: 100%; border-radius: inherit; background: var(--shamrock);
+  transform-origin: left center; transform: scaleX(var(--hw-p, 0));
+  transition: transform .5s var(--ease);
+}
+.hw-nav { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.hw-tab {
+  --c: var(--shamrock); --c-soft: var(--mint);
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: 0 0 6px; border: 0; background: none; color: var(--muted); cursor: pointer;
+  font: inherit; font-size: .92rem; font-weight: 700; line-height: 1.25; text-align: center;
+}
+.hw-tab--ie { --c: var(--amber); --c-soft: #fde8cc; }
+.hw-tab__n {
+  display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%;
+  border: 3px solid #cfdcd4; background: var(--paper); color: var(--forest);
+  font-family: var(--f-display); font-size: 1rem; font-weight: 800;
+  transition: background-color .3s, border-color .3s, box-shadow .3s, color .3s;
+}
+.hw-tab:hover .hw-tab__n { border-color: var(--c); }
+.hw-tab.is-done .hw-tab__n { border-color: var(--c); background: var(--c-soft); }
+.hw-tab[aria-selected="true"] { color: var(--forest); }
+.hw-tab[aria-selected="true"] .hw-tab__n {
+  border-color: var(--c); background: var(--c); color: #fff;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--c) 18%, transparent);
+}
+.hw-tab--ie[aria-selected="true"] .hw-tab__n { color: #3d1f02; }
+.hw-tab:focus-visible { outline: none; }
+.hw-tab:focus-visible .hw-tab__n { outline: 3px solid var(--amber); outline-offset: 3px; }
+
+/* --- the panel and the free first step --- */
+.hw-main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: stretch; }
+.hw-panel {
+  position: relative; padding: clamp(26px, 3.4vw, 42px) clamp(22px, 3.6vw, 46px);
+  border-radius: var(--radius-l); background: var(--mist); transition: background-color .4s;
+}
+.hw-panel.is-ie { background: #fff1de; }
+.hw-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 28px; }
+.hw-step { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 28px; }
+.hw-step:focus-visible { outline: 3px solid var(--amber); outline-offset: 8px; border-radius: 8px; }
+.hw-step__n {
+  font-family: var(--f-display); font-size: clamp(5.5rem, 9vw, 7.5rem); font-weight: 800;
+  line-height: .85; letter-spacing: -0.06em; color: #b7dcc5;
+}
+.hw-step--ie .hw-step__n { color: #f2b56b; }
+.hw-step__when { margin: 0; font-size: .9rem; font-weight: 700; color: var(--shamrock-ink); }
+.hw-step--ie .hw-step__when, .hw-step--ie .hw-step__ms span { color: #7a3e05; }
+.hw-step__h {
+  margin: 8px 0 12px; font-size: clamp(1.6rem, 2.6vw, 2.15rem); line-height: 1.1;
+  letter-spacing: -0.025em; color: var(--forest);
+}
+.hw-step__p { max-width: 56ch; margin: 0; font-size: clamp(1rem, 1.25vw, 1.08rem); line-height: 1.6; color: var(--muted); }
+.hw-step__ms {
+  display: grid; gap: 2px; margin: 24px 0 0; padding: 18px 0 0;
+  border-top: 1.5px dashed var(--line-strong);
+}
+.hw-step__ms span { font-size: .82rem; font-weight: 700; color: var(--shamrock-ink); }
+.hw-step__ms b { font-family: var(--f-display); font-size: 1.25rem; font-weight: 700; line-height: 1.25; color: var(--forest); }
+/* with JavaScript one step shows at a time; the arrows share the milestone's line */
+.hw.is-tabs .hw-step__ms { padding-right: 124px; }
+.hw-pager { position: absolute; right: clamp(22px, 3.6vw, 46px); bottom: clamp(26px, 3.4vw, 42px); display: flex; gap: 10px; }
+.hw-pager__btn {
+  display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%;
+  border: 1.5px solid var(--line-strong); background: var(--paper); color: var(--forest); cursor: pointer;
+  transition: transform .25s var(--ease), background-color .25s, opacity .25s;
+}
+.hw-pager__btn--next { border-color: var(--forest); background: var(--forest); color: #fff; }
+.hw-pager__btn:hover:not(:disabled) { transform: translateY(-2px); }
+.hw-pager__btn:disabled { opacity: .35; cursor: default; }
+.hw-pager__btn:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+.hw-pager__btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.hw-pager__btn span { display: none; }
+
+.hw-cta {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 14px;
+  padding: 32px 28px; border-radius: var(--radius-l);
+  background: var(--forest); color: #e9f3ee; box-shadow: var(--shadow-2);
+}
+.hw-cta__h { margin: 0; font-family: var(--f-display); font-size: clamp(1.5rem, 2.2vw, 1.9rem); font-weight: 700; line-height: 1.08; letter-spacing: -0.025em; color: #fff; }
+.hw-cta__p { flex: 1; margin: 0; font-size: 1rem; line-height: 1.55; color: rgba(233, 243, 238, 0.85); }
+.hw-cta .btn { width: 100%; gap: 8px; padding: 14px 18px; font-size: .98rem; }
+.hw-cta__next { align-self: center; color: var(--gold); font-size: .95rem; }
+
+/* tablets: the free first step drops under the panel as a strip */
+@media (max-width: 1099px) {
+  .hw-main { grid-template-columns: minmax(0, 1fr); }
+  .hw-cta { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 28px; padding: 24px 28px; }
+  .hw-cta__h, .hw-cta__p { grid-column: 1; }
+  .hw-cta .btn { grid-column: 2; grid-row: 1; width: auto; }
+  .hw-cta__next { grid-column: 2; grid-row: 2; }
+}
+/* narrow tablets and phones: chips that swipe, a thin progress line under them */
+@media (max-width: 899px) {
+  .hw-navwrap { display: flex; flex-direction: column; margin: 0 calc(var(--gutter) * -1) 18px; }
+  .hw-nav {
+    display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    padding: 4px var(--gutter) 8px; scroll-padding-inline: var(--gutter);
+  }
+  .hw-nav::-webkit-scrollbar { display: none; }
+  .hw-tab {
+    flex: none; flex-direction: row; gap: 8px; min-height: 44px; padding: 0 14px 0 6px;
+    border-radius: 999px; border: 2px solid #dbe5df; background: var(--paper); color: var(--forest); font-size: .9rem;
+  }
+  .hw-tab__n { width: 30px; height: 30px; border: 0; background: var(--mist); font-size: .8rem; }
+  .hw-tab.is-done { border-color: color-mix(in srgb, var(--c) 45%, #fff); }
+  .hw-tab.is-done .hw-tab__n { background: var(--c-soft); }
+  .hw-tab[aria-selected="true"] { border-color: var(--forest); background: var(--forest); color: #fff; }
+  .hw-tab[aria-selected="true"] .hw-tab__n { box-shadow: none; }
+  .hw-tab:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+  .hw-tab:focus-visible .hw-tab__n { outline: none; }
+  .hw-progress { order: 1; position: relative; display: block; left: auto; right: auto; top: auto; margin: 6px var(--gutter) 0; }
+  .hw-progress__fill { transform: scaleX(var(--hw-q, 0)); }
+}
+@media (max-width: 699px) {
+  .hw-panel { padding: 24px 20px 22px; border-radius: var(--radius-m); }
+  .hw-step { display: block; position: relative; }
+  .hw-step__n { position: absolute; top: -4px; right: 0; font-size: 3.6rem; }
+  .hw-step__when { padding-right: 84px; }
+  .hw-step__h { margin-top: 26px; }
+  .hw.is-tabs .hw-step__ms { padding-right: 0; }
+  .hw-pager { position: static; display: grid; grid-template-columns: 1fr 1fr; margin-top: 20px; }
+  .hw-pager[hidden] { display: none; }
+  .hw-pager__btn { display: flex; gap: 8px; width: auto; height: 48px; border-radius: 999px; font: inherit; font-weight: 700; font-size: .95rem; }
+  .hw-pager__btn span { display: inline; }
+  .hw-cta { display: flex; align-items: flex-start; padding: 24px 22px; border-radius: var(--radius-m); }
+  .hw-cta .btn { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hw-progress__fill, .hw-tab__n, .hw-panel, .hw-pager__btn { transition: none; }
+}
+
+/* 19 Dec 2026: the header gained "How it works" (seven links). Keep every label on one
+   line, tighten the links on small laptops, and hand over to the menu button at 1000px
+   (it was 900px; six links already wrapped just above that). */
+.nav a, .nav button { white-space: nowrap; }
+@media (max-width: 1120px) {
+  .nav { gap: 2px; }
+  .nav a, .nav button { padding: 10px 9px; font-size: .86rem; }
+}
+@media (max-width: 1000px) {
+  .nav, .header__cta { display: none; }
+  .menu-btn { display: inline-flex; }
+}
+
+/* ===================== Family (Dec 2026) =====================
+   Layout "B" (19 Dec 2026): one comparison table, a row per permission. The chip in each row is the answer:
+   not while you study (claret), straight away (shamrock, the highlighted row), after 12 months (amber).
+   Laptops and wide tablets: a real table. Narrower: each row becomes a card, the header row is read from
+   each cell's data-label. Below it, three facts and the planning card. */
+.layered.fam { background-color: var(--vellum); }
+
+.fam-tablewrap {
+  border-radius: var(--radius-l); overflow: clip; background: var(--paper);
+  box-shadow: 0 1px 2px rgba(12, 58, 51, .06), 0 24px 48px -28px rgba(12, 58, 51, .35);
+}
+.fam-table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; }
+.fam-table th, .fam-table td { padding: 26px 20px; vertical-align: top; border-bottom: 1px solid var(--line); }
+.fam-table tr > :first-child { padding-left: clamp(20px, 2.4vw, 30px); }
+.fam-table tr > :last-child { padding-right: clamp(20px, 2.4vw, 30px); }
+.fam-table tbody tr:last-child > * { border-bottom: 0; }
+.fam-table thead th { padding-top: 18px; padding-bottom: 18px; border-bottom: 0; background: var(--forest); color: #fff; font-size: .9rem; font-weight: 700; }
+.fam-table thead th:nth-child(1) { width: 24%; }
+.fam-table thead th:nth-child(2) { width: 18%; }
+.fam-table thead th:nth-child(3) { width: 32%; }
+.fam-table thead th:nth-child(4) { width: 26%; }
+.fam-table td { font-size: 1rem; line-height: 1.55; color: var(--muted); }
+.fam-table td b { color: var(--ink); }
+
+.fam-r { --chip-bg: #f6e2df; --chip-ink: var(--claret); --dot: var(--claret); }
+.fam-r--open { --chip-bg: #d4eedd; --chip-ink: #0c5a37; --dot: var(--shamrock); }
+.fam-r--wait { --chip-bg: #fde8cc; --chip-ink: #7a3e05; --dot: var(--amber); }
+.fam-r--open > * { background: #f3faf5; }
+.fam-r__name { display: block; font-family: var(--f-display); font-size: 1.2rem; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; color: var(--ink); }
+.fam-r__stamp { display: block; margin-top: 4px; font-size: .9rem; font-weight: 700; color: var(--muted); }
+.fam-chip {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+  background: var(--chip-bg); color: var(--chip-ink); font-size: .9rem; font-weight: 700; line-height: 1.3; white-space: nowrap;
+}
+.fam-chip::before { content: ''; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--dot); }
+
+.fam-foot { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1.25fr); gap: 16px; margin-top: 20px; align-items: stretch; }
+.fam-facts { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.fam-facts > div { padding: 22px; border-radius: var(--radius-m); background: var(--paper); }
+.fam-facts dt { display: grid; gap: 12px; font-weight: 700; color: var(--ink); }
+.fam-facts dt svg { width: 26px; height: 26px; color: var(--shamrock); }
+.fam-facts dd { margin: 4px 0 0; font-size: .95rem; line-height: 1.55; color: var(--muted); }
+.fam-help {
+  display: flex; flex-direction: column; align-items: flex-start; padding: 24px;
+  border-radius: var(--radius-m); background: var(--forest); color: #fff; box-shadow: var(--shadow-2);
+}
+.fam-help p { margin: 0; }
+.fam-help .fam-help__h { font-family: var(--f-display); font-size: clamp(1.2rem, 1.6vw, 1.35rem); font-weight: 700; line-height: 1.2; color: #fff; }
+.fam-help .fam-help__p { flex: 1; margin-top: 6px; font-size: .95rem; line-height: 1.55; color: rgba(233, 243, 238, .85); }
+.fam-help .btn { width: 100%; margin-top: 16px; padding: 13px 16px; font-size: .95rem; white-space: normal; text-align: center; line-height: 1.25; }
+.fam-help__src { margin: 18px 0 0; font-size: .86rem; line-height: 1.5; color: var(--muted); }
+.fam-help__src a { color: var(--shamrock-ink); text-decoration: underline; text-underline-offset: 2px; }
+
+@media (max-width: 1099px) {
+  .fam-foot { grid-template-columns: minmax(0, 1fr); }
+  .fam-help { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 28px; padding: 24px 28px; }
+  .fam-help .fam-help__h, .fam-help .fam-help__p { grid-column: 1; }
+  .fam-help .btn { grid-column: 2; grid-row: 1 / span 2; width: auto; margin-top: 0; white-space: nowrap; }
+}
+/* narrower than a comfortable four-column table: one card per permission */
+@media (max-width: 819px) {
+  .fam-tablewrap { border-radius: 0; overflow: visible; background: none; box-shadow: none; }
+  .fam-table, .fam-table tbody, .fam-table tr, .fam-table th, .fam-table td { display: block; }
+  .fam-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .fam-table tbody { display: grid; gap: 12px; }
+  .fam-r { border-radius: var(--radius-m); overflow: clip; background: var(--paper); box-shadow: var(--shadow-1); }
+  .fam-r--open { outline: 2px solid var(--shamrock); outline-offset: -2px; }
+  .fam-r--open > * { background: none; }
+  .fam-table tr > * { padding: 0 20px; border-bottom: 0; }
+  .fam-table th { padding-top: 20px; }
+  .fam-r--open th, .fam-r--open .fam-r__when { background: #f3faf5; }
+  .fam-r__name { display: inline; }
+  .fam-r__stamp { display: inline; margin: 0 0 0 6px; }
+  .fam-r__stamp::before { content: '· '; }
+  .fam-table .fam-r__when { padding-top: 10px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+  .fam-table td[data-label] { padding-top: 14px; font-size: .97rem; }
+  .fam-table td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 3px; font-size: .82rem; font-weight: 700; color: var(--shamrock-ink); }
+  .fam-table tr > :last-child { padding-bottom: 20px; }
+  .fam-facts { grid-template-columns: minmax(0, 1fr); gap: 0; border-radius: var(--radius-m); background: var(--paper); }
+  .fam-facts > div { padding: 18px 20px; border-radius: 0; background: none; }
+  .fam-facts > div + div { border-top: 1px solid var(--line); }
+  .fam-facts dt { display: flex; align-items: center; gap: 10px; }
+  .fam-facts dt svg { width: 22px; height: 22px; }
+}
+@media (max-width: 599px) {
+  .fam-help { display: flex; padding: 24px 22px; }
+  .fam-help .btn { width: 100%; margin-top: 18px; white-space: normal; }
+}
+
+/* ---------- Directory: smart search extras (assets/js/uni-search.js) ----------
+   Under the hero search box: a line with examples that turns into the match count, and quick course chips.
+   Names on the cards mark the part that matched. */
+.us-help { max-width: 560px; margin: -8px 0 22px; }
+.us-hint { margin: 0 0 10px; font-size: .9rem; font-weight: 600; line-height: 1.45; color: rgba(255,255,255,.8); }
+.us-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.us-chips button { padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.24); background: rgba(255,255,255,.07); color: #fff; font: inherit; font-weight: 700; font-size: .85rem; line-height: 1.2; cursor: pointer; transition: background .2s, border-color .2s; }
+.us-chips button:hover { background: rgba(255,255,255,.15); border-color: rgba(255,255,255,.45); }
+.us-chips button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.ucard h3 mark { background: rgba(249,199,79,.45); color: inherit; border-radius: 3px; padding: 0 1px; }
