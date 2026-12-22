@@ -98,3 +98,47 @@
 .tcf .tc-consent-settings{margin:0 auto 18px;color:var(--tcf-muted)}
 @media (max-width:640px){.tcf-brand img{height:56px}}
 @media (max-width:640px){.tcf-legal{display:block;margin-top:4px}}
+
+
+/* ---- 22 Dec 2026: each region shows its own office (<html data-region>, assets/js/region.js) ---- */
+html[data-region="ae"] [data-region-only="in"],html:not([data-region="ae"]) [data-region-only="ae"]{display:none!important}
+
+/* ---- 22 Dec 2026: phones, "countries up front" (the owner's pick) ----
+   Order: every country, the local office, the call button, then the logo and legal lines.
+   Wider screens keep the columns above. */
+.tcf-phone{display:none}
+.tcf-region{margin-top:12px;font-size:14px;color:var(--tcf-muted)}
+.tcf-region a{color:var(--tcf-ink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+@media (max-width:640px){
+  .tcf-wrap{display:flex;flex-direction:column;padding-top:28px}
+  .tcf-cols{display:contents}
+  .tcf-dests{order:1}
+  .tcf-talk{order:2;margin-top:26px}
+  .tcf-cta{order:3;display:block;padding:18px 0 0;border-bottom:0}
+  .tcf-cta>div{display:none}
+  .tcf-explore{display:none}   /* the phone menu has these links */
+  .tcf-brand{order:5;margin-top:18px}
+  .tcf-bottom{order:6;margin-top:16px}
+
+  .tcf-wide{display:none}
+  .tcf-phone{display:inline}
+  .tcf-dests .tcf-h,.tcf-talk .tcf-h{padding-bottom:0;margin-bottom:12px!important;border-bottom:0;font-family:var(--tcf-head-font);font-size:21px;line-height:1.2;letter-spacing:-.01em;text-transform:none;color:var(--tcf-ink)}
+  .tcf-dests .tcf-hi,.tcf-talk .tcf-h .tcf-hi{display:none}
+  .tcf-dest{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .tcf-dest>*{min-height:46px;gap:10px;padding:6px 12px 6px 10px;border-radius:14px;font-size:15px}
+  .tcf-dest img{width:26px;height:26px}
+
+  .tcf-contact li:not(.tcf-note){min-height:56px;padding:9px 12px}
+  .tcf-tx small{font-size:13px;letter-spacing:0;text-transform:none}
+  .tcf-tx a,.tcf-tx>span{font-size:15px}
+  .tcf-contact li{position:relative}
+  .tcf-tx a::after{content:'';position:absolute;inset:0}   /* the whole row can be tapped */
+  .tcf-note{font-size:13.5px}
+  .tcf-region a{display:inline-flex;align-items:center;min-height:44px}
+
+  .tcf-brand p,.tcf-stats{display:none}
+  .tcf-brand img{height:44px;padding:8px 12px}
+  .tcf-bottom,.tcf-bottom p,.tcf-bottom .tcf-credit{font-size:13px}
+  .tcf-legal a{display:inline-flex;align-items:center;min-height:44px}
+}
+@media (max-width:345px){.tcf-dest>*{gap:7px;padding:6px 8px;font-size:14px;letter-spacing:-.02em}.tcf-dest img{width:22px;height:22px}}

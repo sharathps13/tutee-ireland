@@ -17,15 +17,15 @@ Bricolage Grotesque (Google Fonts); body copy uses the self-hosted Quicksand.
 | Why Ireland | Five photo panels, all photographed in Ireland, that expand on hover or tap and auto-cycle (with a progress bar) until the visitor takes over. |
 | Live news | A rotating photo banner of current Ireland study, visa and career stories from `/api/news` (`netlify/functions/news.mjs`). It reads Irish publishers' own RSS feeds (RTÉ, Irish Independent, The Irish Times, TheJournal.ie, Silicon Republic, The PIE News, University Times, Trinity News), sorts headlines into six topics, and drops school-level, UK and Northern Ireland, crime, court and negative stories, near-duplicates, and any monetary amounts. Each story shows its own publisher's picture; one without gets a unique stock photo matched to its topic (see `assets/img/photos/CREDITS.md`). It falls back to four official links when the feed is unavailable or the page is opened from disk. |
 | What we do | Bento grid of the nine services: every tile is a photo of its service, tinted in the tile's colour, with 3D tilt and a cursor spotlight. Any tile opens a detail dialog (bottom sheet on phones) with previous/next. |
-| Universities | Airport departures board of the 12 ranked universities with split-flap codes; picking a row flips the boarding pass beside it, whose button pre-fills the counselling form. The pass's departure code is the visitor's country, guessed from the browser's time zone (no network lookup), falling back to IND or UAE. |
-| Funding | Three tabs: scholarships, loans with partner logos, part-time work with an interactive hours planner. |
+| Universities | Airport departures board of the top 8 ranked universities, with a button to the directory for all 113 institutions; it has split-flap codes; picking a row flips the boarding pass beside it, whose button pre-fills the counselling form. The pass's departure code is the visitor's country, guessed from the browser's time zone (no network lookup), falling back to IND or UAE. |
+| Funding | Two tabs: scholarships, and loans with partner logos. |
 | Settle | Four-stop route that draws on scroll. Tapping a stop flies a pin along the line and opens its details: what it is, key facts, how we help. |
-| Stories | Two counter-scrolling rows of testimonials that pause on hover. |
-| FAQ | Pick a question on the left and its answer card swaps in on the right, with previous/next buttons. The Tutee AI chat lives behind its button in the quick-contact dock. |
+| Stories | Two counter-scrolling rows of testimonials (one on phones) that pause on hover, or with a tap on a touch screen. |
+| FAQ | Questions grouped by topic, all closed until someone taps one. The Tutee AI chat lives behind its button in the quick-contact dock. |
 | Free counselling | A two-step boarding-pass check-in: step 1 takes the name, study level, intake and any shortlisted universities; step 2 the email, phone (with country code), state and call time, and subject. The stub previews the passenger name and level live, a plane flies from the visitor's country to DUB as fields are filled, and a "Checked in" stamp lands on success. Email, phone, name and state are checked as the visitor types or leaves a field. After sending, a "Form completed" panel replaces the form for 30 days in that browser (localStorage `tc_ie_lead_done`), with "+ Submit another enquiry" to start again. |
 
 A quick-contact dock sits on both pages: Ask Tutee AI (bottom-left), Reserve a call (scrolls to Free
-counselling) and WhatsApp (+91 73583 64959) bottom-right. On phones the three share one slim bar fixed
+counselling) and WhatsApp (+91 73583 64959, or +971 55 379 9068 for the UAE) bottom-right. On phones the three share one slim bar fixed
 to the bottom of the screen, and the page ends with matching padding so the bar never covers content.
 
 Sections overlap like stacked sheets, the header hides on scroll down, and a route-line rail on the
@@ -39,15 +39,59 @@ sort, grid/list view, a shortlist tray and an apply modal complete it.
 **No monetary amounts appear anywhere** on the site, including the chatbot replies. Keep it that
 way when editing copy.
 
+## India and UAE pages
+
+| Visitor | Page | Says |
+| --- | --- | --- |
+| India and the rest of the world | `/` (`index.html`) | Chennai office, +91 number, INR, partner lenders, study visa from India |
+| United Arab Emirates | `/ae` (`ae.html`) | Dubai office, +971 number, AED, the same partner lenders, study visa from the UAE |
+
+- **`ae.html` is generated. Do not edit it.** Edit `index.html`, then run `node scripts/build-regions.mjs`.
+  Everything the UAE page says differently is a find-and-replace list in that script. If the India
+  wording it looks for has changed, the script stops and names the line. `--check` tells you whether
+  `ae.html` is up to date. If you also run `scripts/build-static.mjs`, run it first.
+- **Who sees which page** is decided by `_redirects` (Netlify's country lookup): visitors in the UAE
+  who open `/` are sent to `/ae`. It is not in `netlify.toml` because that file is the same on every
+  country site. The local server does not read `_redirects`, so open `/ae` yourself when testing.
+- **Visitors can change it** with "See our UAE page" / "See our India page" in the footer and the phone
+  menu. The choice is kept in a cookie (`tc_uae` or `tc_india`, 180 days) and wins over the country.
+- `universities.html` and `404.html` are one page for both. `assets/js/region.js` picks the region (the
+  visitor's choice, else a Dubai time zone, else India), which sets the office and phone in the footer
+  (`data-region-only`) and which home page the links go to.
+- WhatsApp goes to the Chennai number on the India page and the Dubai number (+971 55 379 9068) on the UAE page.
+- Leads from the UAE page arrive with `/ae` in their `page` field.
+
+## Phone numbers
+
+Write numbers the way their country does: India `+91 73583 64959`, UAE `+971 55 379 9068`. The form formats
+the number as it is typed, and the lead arrives in the same format; the layouts are `PHONE_FORMATS` in `main.js`.
+
+## Phone layouts (up to 640px wide)
+
+They live at the end of `site.css` ("22 Dec 2026: phone layouts") and of `tc-footer.css`. The owner chose
+them: hero on one screen, Why Ireland as swipe cards, FAQ with four topic buttons, footer with the
+countries first. From the owner's pictures (22 Dec 2026):
+Live news as one line that slides when the headline is long; How it works as a progress bar and one step
+with Previous/Next, which also swipes; What we do as photo tiles with number and name; Funding with short copy; Settle
+as four numbered stops, a ticket and a Next button; Family as a dark timeline whose
+details open on a tap, so the section fits one screen; Student stories in one row;
+and the counselling form without its flight strip and stub, so each step fits a screen. Its fields are 16px
+or more, because iPhones zoom the page in on smaller ones. Copy that exists on phones only has the class
+`m-only` (skipped by the chat), copy hidden there has `d-only`: **change a fact in both**. Text is at least 13px there
+(one label is 12px on 320px phones) and buttons are at least 44px tall. The swipe cards run up to 760px.
+
 ## Files
 
 ```
-index.html                      landing page
+index.html                      landing page (India and the rest of the world)
+ae.html                         the UAE landing page, generated from index.html by scripts/build-regions.mjs
+_redirects                      sends visitors in the UAE from / to /ae
 universities.html               institution directory
 assets/css/site.css             all styles
 assets/css/fonts.css            every webfont (Quicksand, Bricolage Grotesque, Caveat), self-hosted
 assets/fonts/                   their .woff2 files (latin, latin-ext and the other subsets Google serves)
 assets/js/boot.js               sets the `js` class before first paint (CSP forbids inline scripts)
+assets/js/region.js             which region a page speaks to, and the India / UAE switch (runs before first paint)
 assets/js/hero-fx.js            the living hero photo (WebGL cinemagraph); window.TC_heroFx.snapshot(t) renders a frame for inspection
                                 (it returns a Promise when the hero draws in a Web Worker, as it does in current browsers)
 assets/js/main.js               every interaction on both pages
@@ -74,8 +118,8 @@ netlify/functions/enquiry.mjs   POST /api/enquiry: the form and the chat's callb
 apps-script/                    reference copy of that shared Apps Script and its setup notes (README.md)
 ```
 
-The two pages share the header, footer, chat and icon sprite by copy. If you change one, change the
-other.
+The pages share the header, footer, chat and icon sprite by copy. If you change `index.html`, change
+`universities.html` (and the footer in `404.html`) too, then regenerate `ae.html`.
 
 Most photographs are hot-linked from Unsplash (`images.unsplash.com`) under the Unsplash License,
 which allows free commercial use with no attribution required; the list is in
@@ -94,7 +138,7 @@ then send them to `/api/enquiry` like the form, as a "Tutee AI chat" lead.
 - every section of both pages (read live from the DOM; the other page is fetched once), so edits to
   the copy are picked up automatically with nothing to re-sync
 - the nine services (`services-data.js`), the 113 institutions (`universities-data.js`, loaded on
-  demand), and the settlement stops and work-hours planner handed over by `main.js`
+  demand), and the settlement stops and permitted work hours handed over by `main.js`
 
 Questions are ranked against those passages (BM25 with a synonym table for how students phrase
 things, and short names such as TCD, UCD, DCU, UL, NUIG). Town and type questions ("colleges in
@@ -180,6 +224,12 @@ Everything past 12 is `ranked: false` and renders a dash, ordered by statutory c
 School) and alphabetically within category. `type` comes from an explicit table, not from parsing
 names; `University` is the seven Irish Universities Association members.
 
+## Links to other websites
+
+The owner asked for none (22 Dec 2026), except Tutee Connect's own sites, its WhatsApp and Google listing,
+and the stories in the news banner. Sources stay named in plain text ("ILEP, July 2026"): keep the name and
+the date, and don't add the link back.
+
 ## Things to review before launch
 
 - **Re-check the immigration facts.** They were read from the official source on 2026-08-24 and all
@@ -187,6 +237,9 @@ names; `University` is the seven Irish Universities Association members.
   Third Level Graduate Programme durations (12 months at NFQ Level 8, up to 24 at Level 9+), the
   90-day residence-permit registration, and the Critical Skills Employment Permit route to Stamp 4.
   The page deliberately quotes no fees, fund thresholds or wages.
+- **Have a visa specialist read the family rules** (#family, three FAQ answers, the chat). They follow the
+  Non-EEA Family Reunification Policy as amended on 12 June 2026, checked on 2026-12-22 through search
+  extracts of the policy and solicitors' summaries, because the official site refuses automated reads.
 - **Re-pull the registers** before launch and re-run `build_dataset_ie.py`. The ILEP is explicitly
   *interim* and TrustEd Ireland is actively replacing it; provider lists change monthly.
 - The reference site's tie-up count, success-rate and student-count claims, and a copied
@@ -230,7 +283,8 @@ broken while automating a browser, check `document.visibilityState` before belie
 
 ### Deploying
 
-There's no build step. Deploy the folder as-is to Netlify — `index.html` at the root. Leads need the
+Run `node scripts/build-regions.mjs --check` first, so the UAE page is not left behind. There's no build
+step on Netlify. Deploy the folder as-is — `index.html` at the root. Leads need the
 Netlify function and its environment variables; see `apps-script/README.md`. `serve.py`, `Start Local Server.command` and `README.md`
 are development-only and can be left out of the upload.
 

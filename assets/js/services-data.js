@@ -54,6 +54,6 @@ window.IE_SERVICES = [
     title: 'Family migration',
     tagline: 'Bring your loved ones, the right way',
     icon: 'i-users',
-    desc: "Ireland does not normally grant dependant permission to students, so we are straight with you about the timeline: family reunification opens up once you hold a Critical Skills Employment Permit. We plan for it from the start and support you through every family application along the way."
+    desc: "Ireland does not normally grant dependant permission to students, so we are straight with you about the timeline: your family can apply to join you once you are working, straight away on a Critical Skills Employment Permit or after 12 months on a General Employment Permit. We plan for it from the start and support you through every family application along the way."
   }
 ];

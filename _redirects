@@ -1,0 +1,11 @@
+# Which home page a visitor gets. Netlify reads this file before netlify.toml and uses the first line that matches.
+# (It lives here, not in netlify.toml, because that file must stay identical across every country site.)
+#
+#   India and the rest of the world: /      index.html
+#   United Arab Emirates:            /ae    ae.html
+#
+# A visitor's own choice comes first: the "See our UAE page" / "See our India page" links set one of these
+# cookies (assets/js/region.js). Without a choice, Netlify's country lookup decides. Nothing redirects away from /ae.
+/   /index.html   200!   Cookie=tc_india
+/   /ae           302!   Cookie=tc_uae
+/   /ae           302!   Country=ae

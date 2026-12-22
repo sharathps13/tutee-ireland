@@ -29,7 +29,10 @@
 
   // The live site serves the directory at /universities (Netlify pretty URLs) as well as /universities.html.
   var HERE = /\/universities(\.html)?\/?$/.test(location.pathname) ? 'universities' : 'home';
-  var OTHER_URL = HERE === 'home' ? './universities.html' : './index.html';
+  // The India page (/) and the UAE page (/ae) say different things about offices and visas: from the
+  // directory, the chat reads the visitor's own one (assets/js/region.js).
+  var UAE = document.documentElement.getAttribute('data-region') === 'ae';
+  var OTHER_URL = HERE === 'home' ? './universities.html' : UAE ? './ae.html' : './index.html';
 
   /* ------------------------------------------------------------------ *
    * Text processing
@@ -117,7 +120,7 @@
   // Visible text of an element with real word breaks between its parts, and a
   // full stop after a bold lead-in ("Repay loans sooner. Earning while you...").
   // Interface bits (numbers on tiles, "View details", icons) are left out.
-  var NOISE = 'svg, script, style, button.panel__hit, .tile__num, .tile__more, .tile__ico, .panel__num, .panel__tab, .sr-only, [aria-hidden="true"], .deck__hint';
+  var NOISE = 'svg, script, style, button.panel__hit, .tile__num, .tile__more, .tile__ico, .panel__num, .panel__tab, .sr-only, .m-only, [aria-hidden="true"], .deck__hint';
   function textOf(el) {
     var out = '';
     el.childNodes.forEach(function (n) {
@@ -180,6 +183,8 @@
   var SKIP = 'script, style, svg, nav, header, .drawer, .rail, .dock, [data-chat], .chat, .sheet, .modal, .progress, ' +
     // illustrative placeholder content is never indexed, so it can never be quoted as a real review
     '[data-placeholder-content], [aria-hidden="true"], form, .skip, .band--news, .newsban, .deck__ui, .tray, ' +
+    // phone-only copy says again, shorter, what the full copy says
+    '.m-only, ' +
     // the directory's plain-text list (fetched with universities.html): its data file is indexed instead
     '.ustatic';
 
@@ -201,7 +206,7 @@
       });
       // Contact details and offices, for the contact intent
       if (!contact.offices) { var off = r.querySelector('.offices-line'); if (off) contact.offices = clean(textOf(off)); }
-      // Departures board rows carry the 12 ranked universities in data attributes
+      // Departures board rows carry the top 8 ranked universities in data attributes
       [].slice.call(r.querySelectorAll('.board__row[data-name]')).forEach(function (b) {
         var d = b.dataset;
         add({ title: d.name, kind: 'uni', ranked: true,
@@ -210,7 +215,7 @@
           extra: aliasFor(d.name), sec: sectionInfo(b, page) });
       });
       // Everything else: paragraphs, list items, tiles, panels, stamps, testimonials
-      var blocks = r.querySelectorAll('p, li, .tile, .panel__body, .stamp, .voice, .frame__badge, .loan-tags, .why-foot__flags, .quote-strip, figcaption, .ucard');
+      var blocks = r.querySelectorAll('p, li, .tile, .panel__body, .stamp, .voice, .frame__badge, .loan-tags, .why-foot__flags, figcaption, .ucard');
       [].slice.call(blocks).forEach(function (el) {
         if (el.closest(SKIP) || el.closest('.qlist') || el.closest('.board') || el.closest('.sd-facts, .stop-detail, .pass, .offices-line, .reach, .footer__contact, .footer__base')) return;
         if (el.parentElement && el.parentElement.closest('.tile, .panel__body, .voice, .loan-tags, .why-foot__flags, .ucard')) return;
@@ -417,18 +422,18 @@
   function contactAnswer() {
     var mail = document.querySelector('a[href^="mailto:"]');
     var web = [].slice.call(document.querySelectorAll('a[href*="tuteeconnect.com"]')).filter(function (a) { return /^www\./i.test(a.textContent.trim()); })[0];
-    // one line per phone number (India first, which is also the WhatsApp number, then the Dubai office)
-    var seen = {}, bits = [];
+    // the phone number of the visitor's own office, which is also its WhatsApp number
+    var seen = {}, bits = [], uae = document.documentElement.getAttribute('data-region') === 'ae';
     [].slice.call(document.querySelectorAll('a[href^="tel:"]')).forEach(function (t) {
       var href = t.getAttribute('href');
-      if (seen[href]) return;
+      if (seen[href] || /^tel:\+971/.test(href) !== uae) return;
       seen[href] = 1;
       var num = clean(t.textContent).replace(/\s*\(.*\)$/, '');
-      bits.push(/^tel:\+971/.test(href) ? 'Phone (Dubai office): **' + num + '**' : 'Phone and WhatsApp (India): **' + num + '**');
+      bits.push(/^tel:\+971/.test(href) ? 'Phone and WhatsApp (Dubai office): **' + num + '**' : 'Phone and WhatsApp (India): **' + num + '**');
     });
     if (mail) bits.push('Email: **' + clean(mail.textContent) + '**');
     if (web) bits.push('Website: **' + clean(web.textContent) + '**');
-    var text = 'You can reach Tutee Connect here:\n' + bits.join('\n') + (contact.offices ? '\n\nOur offices: ' + contact.offices.replace(/^Offices:?\s*/i, '') : '');
+    var text = 'You can reach Tutee Connect here:\n' + bits.join('\n') + (contact.offices ? '\n\n' + contact.offices + (uae ? '\nWe also have an office in Chennai, India.' : '\nWe also have an office in Dubai, UAE.') : '');
     return { type: 'contact', text: text };
   }
 
@@ -636,7 +641,7 @@
     '7. **Arrival and first weeks**: accommodation, a GP, your PPS number and a bank account, and registering for your Irish Residence Permit within 90 days\n\n' +
     'Step one is free: book a call and a counsellor maps your options.';
   // Family (Dec 2026): when a spouse or partner and children can join, as "Bringing your family" (#family) says it.
-  // The rules are Citizens Information's (checked December 2026); keep this text in step with the section.
+  // The rules are the Non-EEA Family Reunification Policy's (amended 12 June 2026, checked December 2026); keep this text in step with the section.
   var FAM_WHO = /\b(family|families|spouses?|partners?|wife|husband|child|children|kids?|sons?|daughters?|dependants?|dependents?|reunification)\b/;
   function asksFamily(q) {
     if (!FAM_WHO.test(q)) return false;
@@ -645,21 +650,25 @@
     if (/\b(can|could|may) i (work|study|earn)\b/.test(q)) return false;   // your own work or study, not your family's
     return /\b(join|come|bring|accompany|with me|visas?|work|working|job|jobs|study|studying|school|schools|move|moving|relocat\w*|apply|live|stay|reunification|allowed|eligible|when)\b/.test(q) || q.split(/\s+/).length <= 3;
   }
-  var FAM_TIMES = '- **While you study (Stamp 2)**: your family cannot normally join you. PhD students are the exception, along with some recognised scholarship programmes.\n' +
-    '- **Critical Skills Employment Permit**: your spouse or de facto partner and dependent children can apply to join you with no waiting period.\n' +
-    '- **General Employment Permit or Stamp 4**: your family can apply after a 12-month wait, if you can show you can house and support them. Each application is assessed on its merits.';
+  var FAM_TIMES = '- **While you study (Stamp 2)**: your family cannot normally join you. PhD students and students on approved scholarship programmes are the exceptions.\n' +
+    '- **Critical Skills Employment Permit**: your spouse, civil partner or de facto partner and unmarried children under 18 can apply to join you with no waiting period.\n' +
+    '- **General Employment Permit**: your family can apply after 12 months, if you meet the income threshold and can show suitable accommodation.\n' +
+    '- **Stamp 4**: it follows the permit you held before. There is no waiting period if that was a Critical Skills permit; other Stamp 4 holders generally wait 12 months.\n\n' +
+    'Every application is assessed individually.';
   function familyReply(q) {
     var kids = /\b(child|children|kids?|sons?|daughters?|school|schools)\b/.test(q), partner = /\b(spouses?|partners?|wife|husband)\b/.test(q);
     if (/\b(phd|doctora\w*)\b/.test(q))
-      return { text: 'PhD students are the exception. Most students\' families cannot normally join them in Ireland, but a PhD student\'s family may be able to, and so may families on some recognised scholarship programmes. A counsellor can check your case.',
+      return { text: 'PhD students are the exception. Most students\' families cannot normally join them in Ireland, but a PhD student\'s family can apply, and so can the family of a student on an approved scholarship programme. The permission your partner is given decides whether they can work. A counsellor can check your case.',
         suggest: ['When can my family join me?', 'Request a callback'] };
     if (partner && !kids && /\b(work|working|jobs?|earn|employ\w*)\b/.test(q))
       return { text: 'Your spouse or partner can work once they join you on these permits:\n\n' +
-        '- **Critical Skills Employment Permit**: they get **Stamp 1G** when they register, so they can work without an employment permit.\n' +
-        '- **General Employment Permit**: a spouse or partner who joins you gets **Stamp 1G**, so they can work without a permit.\n\n' +
+        '- **Critical Skills Employment Permit**: they get **Stamp 1G** when they register, so they can work for an employer without an employment permit.\n' +
+        '- **General Employment Permit**: they get **Stamp 1G** too, with the same right to work.\n' +
+        '- **Stamp 4**: your partner\'s permission follows the permit you held before.\n\n' +
+        'Stamp 1G does not cover self-employment or running a business. ' +
         'While you study, your family cannot normally join you in Ireland (PhD students are the exception).', suggest: ['When can my family join me?', 'Request a callback'] };
     if (kids && !partner)
-      return { text: 'Dependent children under 18 can apply to join you on the same timeline as a spouse or partner:\n\n' + FAM_TIMES +
+      return { text: 'Unmarried children under 18 can apply to join you on the same timeline as a spouse or partner:\n\n' + FAM_TIMES +
         '\n\nThis page doesn\'t cover schools in Ireland, so ask a counsellor about your children\'s plans.', suggest: ['Can my spouse work in Ireland?', 'Request a callback'] };
     return { text: 'When your family can join you depends on the permission you hold:\n\n' + FAM_TIMES +
       (/\bvisas?\b/.test(q) ? '\n\nFamily members from countries that need a visa for Ireland, such as India, each apply for their own.' : '') +

@@ -11,6 +11,9 @@
   var clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
   var root = document.documentElement;
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // India page or UAE page, and its address: see assets/js/region.js
+  function inUae() { return root.getAttribute('data-region') === 'ae'; }
+  function homePath() { return inUae() ? '/ae' : '/'; }
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -122,12 +125,12 @@
   function goToSection(id) {
     if (id === 'top') {
       if (isHome()) window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
-      else window.location.href = '/';
+      else window.location.href = homePath();
       return;
     }
     var t = document.getElementById(id);
     if (t) { settleLayout(); t.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' }); return; }
-    window.location.href = '/#' + id;
+    window.location.href = homePath() + '#' + id;
   }
 
   function initScrollLinks() {
@@ -316,7 +319,7 @@
     var ids = links.map(function (li) { return $('a', li).getAttribute('data-scroll-to'); });
     var darks = $$('[data-dark]');
     var lastActive = -1, lastProgress = -1, flashT = null;
-    var navLinks = $$('[data-nav]');
+    var navLinks = $$('[data-nav]'), menuLinks = $$('[data-drawer] nav a');
     var tops = [], darkRanges = [], maxScroll = 1;
     onMeasure(function () {
       maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
@@ -341,6 +344,7 @@
           setClass(li, 'is-passed', i < active);
         });
         navLinks.forEach(function (a) { setClass(a, 'is-current', a.getAttribute('data-nav') === ids[active]); });
+        menuLinks.forEach(function (a) { setClass(a, 'is-current', a.getAttribute('data-scroll-to') === ids[active]); });
         // Name the new section briefly, then get out of the content's way.
         if (lastActive > -1) links.forEach(function (li) { li.classList.remove('flash'); });
         lastActive = active;
@@ -533,7 +537,7 @@
       auto = setInterval(function () {
         if (document.hidden || drag) return;
         var r = stage.getBoundingClientRect();
-        if (r.bottom < 0 || r.top > window.innerHeight) return;
+        if (!r.height || r.bottom < 0 || r.top > window.innerHeight) return;   // no height: phones don't show the stack
         fling(1);
       }, 5200);
     }
@@ -553,13 +557,17 @@
   }
 
   /* ------------------------------------------------------------------ *
-   * Why Ireland: expanding photo panels (auto-cycle until touched)
+   * Why Ireland: expanding photo panels (auto-cycle until touched).
+   * Up to 760px site.css lays them out as cards in a row you swipe: every
+   * card is open, nothing moves by itself, and the arrows below do the same
+   * as a swipe.
    * ------------------------------------------------------------------ */
   function initPanels() {
     var wrap = $('[data-panels]');
     if (!wrap) return;
     var panels = $$('.panel', wrap);
     var CYCLE = 6000, current = 0, timer = null, stopped = reduceMotion, visible = false;
+    var cards = window.matchMedia('(max-width: 760px)');
     wrap.style.setProperty('--cycle', CYCLE + 'ms');
 
     function activate(i) {
@@ -574,7 +582,7 @@
     }
     function schedule() {
       clearTimeout(timer);
-      if (stopped || !visible) { wrap.classList.remove('is-auto'); return; }
+      if (stopped || !visible || cards.matches) { wrap.classList.remove('is-auto'); return; }
       wrap.classList.add('is-auto');
       timer = setTimeout(function () { activate((current + 1) % panels.length); schedule(); }, CYCLE);
     }
@@ -590,6 +598,46 @@
       new IntersectionObserver(function (en) { visible = en[0].isIntersecting; schedule(); }, { threshold: 0.35 }).observe(wrap);
     }
     activate(0);
+    initPanelCards(wrap, panels, cards, schedule);
+  }
+
+  function initPanelCards(wrap, panels, cards, onChange) {
+    var nav = $('[data-panels-nav]');
+    if (!nav || !('IntersectionObserver' in window)) return;
+    var prev = $('[data-panels-prev]', nav), next = $('[data-panels-next]', nav), count = $('[data-panels-count]', nav);
+    var at = 0;
+    function paint() {
+      var text = (at + 1) + ' of ' + panels.length;
+      if (count.textContent !== text) count.textContent = text;
+      prev.disabled = at === 0;
+      next.disabled = at === panels.length - 1;
+    }
+    function go(i) {
+      i = clamp(i, 0, panels.length - 1);
+      wrap.scrollTo({ left: panels[i].offsetLeft - panels[0].offsetLeft, behavior: reduceMotion ? 'auto' : 'smooth' });
+    }
+    // The card that is (nearly) whole on screen is the current one: an observer, so the swipe itself runs no code.
+    // The last card can share the screen with the one before it, so the later of two whole cards wins.
+    var whole = panels.map(function () { return false; });
+    var io = new IntersectionObserver(function (entries) {
+      if (!cards.matches) return;
+      entries.forEach(function (e) { whole[panels.indexOf(e.target)] = e.intersectionRatio >= 0.9; });
+      var i = whole.lastIndexOf(true);
+      if (i > -1 && i !== at) { at = i; paint(); }
+    }, { root: wrap, threshold: [0, 0.9] });
+    panels.forEach(function (p) { io.observe(p); });
+    prev.addEventListener('click', function () { go(at - 1); });
+    next.addEventListener('click', function () { go(at + 1); });
+    // in cards mode the row itself takes the keyboard's arrow keys
+    function mode() {
+      if (cards.matches) { wrap.tabIndex = 0; wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', 'Reasons to choose Ireland'); }
+      else { wrap.removeAttribute('tabindex'); wrap.removeAttribute('role'); wrap.removeAttribute('aria-label'); }
+      onChange();
+    }
+    if (cards.addEventListener) cards.addEventListener('change', mode);
+    nav.hidden = false;
+    paint();
+    mode();
   }
 
   /* ------------------------------------------------------------------ *
@@ -829,8 +877,10 @@
       return { title: a.textContent.trim(), link: a.href, tag: a.getAttribute('data-tag'), source: a.getAttribute('data-source'), date: '' };
     });
     giveStock(items);
-    var cur = 0, timer = null, paused = false, onScreen = false;
+    var cur = 0, timer = null, paused = false, onScreen = false, dwell = 7000;
     var DWELL = 7000;
+    var phone = window.matchMedia('(max-width: 640px)');
+    var liveTag = $('[data-news-live]', band);
 
     function meta(it) { var w = it.date ? ago(it.date) : ''; return esc(it.source || '') + (w ? ' · ' + w : ''); }
 
@@ -885,7 +935,18 @@
           img.replaceWith(holder.firstChild);
         });
       });
+      drift(card);
       restart();
+    }
+    /* Phones show the story as one line (site.css). A headline wider than its space
+       slides to its end, and stays longer the longer it is. */
+    function drift(card) {
+      var title = $('.newsban__title', card), box = $('.newsban__body', card);
+      var over = phone.matches ? title.scrollWidth - box.clientWidth + 40 : 0;
+      dwell = over > 40 ? Math.max(DWELL, 3200 + over * 15) : DWELL;
+      title.classList.toggle('is-long', over > 40);
+      title.style.setProperty('--drift', -Math.max(0, over) + 'px');
+      title.style.setProperty('--dwell', dwell + 'ms');
     }
     function go(i, dir) { cur = (i + items.length) % items.length; paint(dir); }
 
@@ -894,8 +955,10 @@
       var bar = $('.newsban__card:last-child .newsban__bar i', feature);
       if (reduceMotion || paused || !onScreen || items.length < 2) { band.classList.add('is-paused'); return; }
       band.classList.remove('is-paused');
-      if (bar) { bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; }
-      timer = setTimeout(function () { go(cur + 1, 1); }, DWELL);
+      [bar, $('.newsban__card:last-child .newsban__title.is-long', feature)].forEach(function (el) {
+        if (el) { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
+      });
+      timer = setTimeout(function () { go(cur + 1, 1); }, dwell);
     }
     function pause(on) { paused = on; if (on) { clearTimeout(timer); band.classList.add('is-paused'); } else restart(); }
 
@@ -911,13 +974,18 @@
     band.addEventListener('focusin', function () { pause(true); });
     band.addEventListener('focusout', function (e) { if (!band.contains(e.relatedTarget)) pause(false); });
 
-    // Swipe on the featured story (phones)
+    // Turning a phone or resizing the window changes how much of the line fits
+    phone.addEventListener('change', function () { paint(0); });
+
+    // Swipe on the featured story (phones); a finger resting on it holds it still
     var sx = null, sy = 0, swiped = false;
-    feature.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; swiped = false; }, { passive: true });
+    feature.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; swiped = false; pause(true); }, { passive: true });
+    feature.addEventListener('touchcancel', function () { sx = null; pause(false); }, { passive: true });
     feature.addEventListener('touchend', function (e) {
       if (sx === null) return;
       var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
       sx = null;
+      pause(false);
       if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) { swiped = true; go(cur + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); }
     }, { passive: true });
     // A swipe must not also open the story
@@ -940,6 +1008,7 @@
         giveStock(items);
         band.classList.add('is-live');
         if (status) status.textContent = 'Live';
+        if (liveTag) liveTag.textContent = 'Live';
         paint(0);
       })
       .catch(function () { /* keep the built-in links */ });
@@ -1094,7 +1163,7 @@
   }
 
   /* ------------------------------------------------------------------ *
-   * Funding tabs + permitted-hours planner
+   * Funding tabs
    * ------------------------------------------------------------------ */
   function initTabs() {
     $$('[data-tabs]').forEach(function (list) {
@@ -1146,32 +1215,6 @@
     });
   }
 
-  // Permitted work hours on Stamp 2; also read by the chat (chatExtraPassages).
-  var WEEK_MODES = {
-    term: { hours: [4, 0, 4, 0, 4, 8, 0], total: '20 hrs', note: 'a week during term time' },
-    hol: { hours: [8, 8, 8, 8, 8, 0, 0], total: '40 hrs', note: 'a week from June to September and 15 December to 15 January' }
-  };
-  function initWeek() {
-    var week = $('[data-week]');
-    if (!week) return;
-    var MODES = WEEK_MODES;
-    var bars = $$('.week__bar', week);
-    var btns = $$('[data-week-mode]', week);
-    var totalEl = $('[data-week-total]', week), noteEl = $('[data-week-note]', week);
-    function set(mode) {
-      var m = MODES[mode];
-      btns.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-week-mode') === mode ? 'true' : 'false'); });
-      bars.forEach(function (b, i) {
-        var h = m.hours[i];
-        b.style.setProperty('--h', (h / 8) * 100);
-        $('em', b).textContent = h ? h + 'h' : '';
-      });
-      totalEl.textContent = m.total;
-      noteEl.textContent = m.note;
-    }
-    btns.forEach(function (b) { b.addEventListener('click', function () { set(b.getAttribute('data-week-mode')); }); });
-  }
-
   /* ------------------------------------------------------------------ *
    * Settlement route: draws on scroll; each stop opens its details and
    * the traveller pin flies along the line to it
@@ -1207,7 +1250,8 @@
 
   /* How it works: the seven steps are a plain list in the HTML. Here they become
      tabs (WAI-ARIA tabs pattern): the step bar picks one, the panel shows it, and
-     Previous/Next walk through. Arrow keys, Home and End move along the bar. */
+     Previous/Next walk through, and on touch screens the card swipes. Arrow keys,
+     Home and End move along the bar. */
   function initHowStepper() {
     var box = $('[data-hw]');
     if (!box) return;
@@ -1289,6 +1333,42 @@
       show(current + 1, { announce: true, track: 'next' });
       if (next.disabled) prev.focus();
     });
+
+    // Swipe: the card follows the finger, then the next one slides in. Up and down
+    // still scroll the page (touch-action: pan-y in site.css). transform and opacity only.
+    var x0 = null, y0 = 0, dx = 0, sideways = false;
+    function rest(from, fade) {
+      panel.style.transform = '';
+      if (reduceMotion || !panel.animate || !from) return;
+      panel.animate([{ transform: 'translateX(' + from + 'px)', opacity: fade ? 0 : 1 }, { transform: 'none', opacity: 1 }],
+        { duration: 280, easing: 'cubic-bezier(.22,.8,.3,1)' });
+    }
+    panel.addEventListener('touchstart', function (e) {
+      if (e.touches.length > 1) { if (x0 !== null) rest(dx); x0 = null; dx = 0; return; }
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; sideways = false;
+    }, { passive: true });
+    panel.addEventListener('touchmove', function (e) {
+      if (x0 === null) return;
+      var mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
+      if (!sideways) {
+        if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+        if (Math.abs(mx) <= Math.abs(my)) { x0 = null; return; }   // the page is being scrolled
+        sideways = true;
+      }
+      var end = (mx > 0 && current === 0) || (mx < 0 && current === last);
+      dx = end ? mx * 0.25 : mx;   // no card that way: it gives a little, then springs back
+      if (!reduceMotion) panel.style.transform = 'translateX(' + dx + 'px)';
+    }, { passive: true });
+    panel.addEventListener('touchend', function () {
+      if (x0 === null || !sideways) { x0 = null; return; }
+      x0 = null;
+      var to = current + (dx < 0 ? 1 : -1);
+      if (Math.abs(dx) > 45 && to >= 0 && to <= last) {
+        show(to, { announce: true, track: 'swipe' });
+        rest(dx < 0 ? 90 : -90, true);
+      } else rest(dx);
+    }, { passive: true });
+    panel.addEventListener('touchcancel', function () { if (x0 !== null) rest(dx); x0 = null; }, { passive: true });
 
     show(0);
   }
@@ -1373,9 +1453,23 @@
     // Each stop's details are already in the page, one pane per stop (written by
     // scripts/build-static.mjs from STOPS above); picking a stop shows its panes.
     var panes = $$('[data-sd-pane]', detail);
+    // Phones: the card shows the stop's icon, and one button walks on to the next stop
+    var ico = $('[data-stop-ico] use', detail);
+    var nextBox = $('[data-route-next]'), goBtn = $('[data-route-go]', nextBox), endLink = $('[data-route-end]', nextBox);
     function fill(i) {
       panes.forEach(function (p) { p.hidden = +p.getAttribute('data-sd-pane') !== i; });
+      ico.setAttribute('href', $('.stop__dot use', stops[i]).getAttribute('href'));
+      var after = stops[i + 1];
+      goBtn.hidden = !after; endLink.hidden = !!after;
+      if (after) $('[data-route-name]', goBtn).textContent = $('.stop__h', after).textContent;
     }
+    goBtn.addEventListener('click', function () {
+      var i = Math.min(current + 1, stops.length - 1);
+      select(i, true);
+      // the button gives way to a link at the last stop: keep the keyboard's place on the route
+      if (i === stops.length - 1) stops[i].focus({ preventScroll: true });
+      window.scrollTo({ top: Math.max(0, pageTop(route) - 88), behavior: reduceMotion ? 'auto' : 'smooth' });
+    });
     var phone = window.matchMedia('(max-width: 640px)');
     function placeDetail(i) {
       if (mobile.matches && !phone.matches) { if (stops[i].nextElementSibling !== detail) stops[i].after(detail); }
@@ -1432,8 +1526,8 @@
   }
 
   /* ------------------------------------------------------------------ *
-   * FAQ (Phase 13): six questions show first; the other seven wait behind
-   * "More questions (7)". All of them stay in the page and in the JSON-LD.
+   * FAQ (Phase 13): six questions show first; the other nine wait behind
+   * "More questions (9)". All of them stay in the page and in the JSON-LD.
    * The button shows them, moves focus to the first one and goes away; a
    * link to a hidden question or to a topic (#faq-visa) shows them first.
    * ------------------------------------------------------------------ */
@@ -1469,6 +1563,67 @@
     }
     fromHash();
     window.addEventListener('hashchange', fromHash);
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Student stories: a mouse pauses a row by resting on it; on a touch
+   * screen a tap pauses it and another tap lets it go on.
+   * ------------------------------------------------------------------ */
+  function initStoryPause() {
+    var touch = window.matchMedia('(hover: none)');
+    $$('.voices .marquee').forEach(function (row) {
+      row.addEventListener('click', function () { if (touch.matches) row.classList.toggle('is-held'); });
+    });
+  }
+
+  /* ------------------------------------------------------------------ *
+   * FAQ on phones: the four topic links work as buttons. One topic's
+   * questions show at a time, all closed until one is tapped. A link to a
+   * question or a topic (#faq-loans, #faq-visa) picks that topic. The page
+   * can name the topic to start with (data-faq-start; the UAE page starts
+   * with visas). Wider screens keep every topic open on the page.
+   * ------------------------------------------------------------------ */
+  function initFaqTopics() {
+    var main = $('.faqed__main'), links = $$('.faqed__topics a');
+    if (!main || !links.length) return;
+    var groups = $$('.faqgroup', main);
+    var phone = window.matchMedia('(max-width: 640px)');
+    var now = main.getAttribute('data-faq-start') || groups[0].id;
+    function show(id) {
+      now = id;
+      groups.forEach(function (g) { g.classList.toggle('is-on', g.id === id); });
+      links.forEach(function (a) {
+        if (phone.matches && a.getAttribute('href') === '#' + id) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+      });
+    }
+    function groupOf(hash) {
+      var t = hash.length > 1 && document.getElementById(decodeURIComponent(hash.slice(1)));
+      var g = t && main.contains(t) && t.closest('.faqgroup');
+      return g ? g.id : '';
+    }
+    function mode() {
+      main.classList.toggle('is-topics', phone.matches);
+      show(now);
+    }
+    links.forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        if (!phone.matches) return;
+        e.preventDefault();   // the questions change right below the buttons: no jump needed
+        show(a.getAttribute('href').slice(1));
+      });
+    });
+    // before the browser jumps to a question, its topic has to be on the page
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href^="#faq-"]');
+      var id = a && groupOf(a.getAttribute('href'));
+      if (id) show(id);
+    }, true);
+    function fromHash() { var id = groupOf(window.location.hash); if (id) show(id); }
+    window.addEventListener('hashchange', fromHash);
+    fromHash();
+    if (phone.addEventListener) phone.addEventListener('change', mode);
+    mode();
   }
 
   /* ------------------------------------------------------------------ *
@@ -1642,6 +1797,10 @@
       var east = -new Date().getTimezoneOffset() / 60;
       iso = east >= 3 && east < 5 ? 'AE' : 'IN';
     }
+    // The page has the last word between the two home markets: the UAE page always starts from the UAE (+971,
+    // emirates first), and someone in the UAE who chose the India page starts from India.
+    if (inUae()) iso = 'AE';
+    else if (iso === 'AE') iso = 'IN';
     var name = iso;
     name = regionName(iso);
     if (iso === 'AE') name = 'UAE';
@@ -2057,6 +2216,88 @@
     return { ok: true, national: d };
   }
 
+  /* How each country writes its numbers after the country code (X = a digit).
+     A list of [first digits, format]: the first match wins, the last entry is the rest. */
+  var PHONE_FORMATS = {
+    '+971': [[/^5/, 'XX XXX XXXX'], 'X XXX XXXX'], '+93': ['XX XXX XXXX'],
+    '+54': [[/^9/, 'X XX XXXX-XXXX'], 'XX XXXX-XXXX'], '+43': [[/^1/, 'X XXX XXXX'], 'XXX XXX XXXX'],
+    '+61': [[/^4/, 'XXX XXX XXX'], 'X XXXX XXXX'],
+    '+32': [[/^4[5-9]/, 'XXX XX XX XX'], [/^[2349]/, 'X XXX XX XX'], 'XX XX XX XX'],
+    '+55': [[/^\d\d9/, '(XX) XXXXX-XXXX'], '(XX) XXXX-XXXX'], '+41': ['XX XXX XX XX'],
+    '+56': [[/^[29]/, 'X XXXX XXXX'], 'XX XXX XXXX'], '+86': [[/^(10|2)/, 'XX XXXX XXXX'], 'XXX XXXX XXXX'],
+    '+57': ['XXX XXX XXXX'], '+49': [[/^(30|40|69|89)/, 'XX XXXX XXXX'], 'XXX XXX XXXXX'], '+45': ['XX XX XX XX'],
+    '+213': [[/^[5-7]/, 'XXX XX XX XX'], 'XX XX XX XX'], '+20': [[/^1/, 'XXX XXX XXXX'], [/^[23]/, 'X XXXX XXXX'], 'XX XXX XXXX'],
+    '+34': ['XXX XX XX XX'], '+358': ['XX XXX XXXX'], '+33': ['X XX XX XX XX'],
+    '+30': [[/^21/, 'XX XXXX XXXX'], 'XXX XXX XXXX'], '+36': [[/^1/, 'X XXX XXXX'], 'XX XXX XXXX'],
+    '+62': [[/^8/, 'XXX-XXXX-XXXX'], [/^(2[1249]|31|61)/, 'XX XXXX XXXX'], 'XXX XXX XXXX'],
+    '+353': [[/^1/, 'X XXX XXXX'], 'XX XXX XXXX'], '+91': [[/^[6-9]/, 'XXXXX XXXXX'], 'XX XXXX XXXX'],
+    '+98': [[/^21/, 'XX XXXX XXXX'], 'XXX XXX XXXX'], '+39': [[/^0[26]/, 'XX XXXX XXXX'], 'XXX XXX XXXX'],
+    '+81': [[/^[5789]0/, 'XX-XXXX-XXXX'], [/^[36]/, 'X-XXXX-XXXX'], 'XX-XXX-XXXX'], '+254': ['XXX XXX XXX'],
+    '+82': [[/^1/, 'XX-XXXX-XXXX'], [/^2/, 'X-XXXX-XXXX'], 'XX-XXX-XXXX'], '+94': ['XX XXX XXXX'], '+212': ['XXX-XXXXXX'],
+    '+95': ['X XXX XXXX'], '+52': [[/^(33|55|56|81)/, 'XX XXXX XXXX'], 'XXX XXX XXXX'],
+    '+60': [[/^11/, 'XX-XXXX XXXX'], [/^1/, 'XX-XXX XXXX'], [/^8/, 'XX-XXX XXX'], 'X-XXXX XXXX'],
+    '+234': [[/^[789]/, 'XXX XXX XXXX'], [/^1/, 'X XXX XXXX'], 'XX XXX XXX'],
+    '+31': [[/^6/, 'X XX XX XX XX'], 'XX XXX XXXX'], '+47': [[/^[49]/, 'XXX XX XXX'], 'XX XX XX XX'],
+    '+64': [[/^2/, 'XX XXX XXXX'], 'X-XXX XXXX'], '+51': [[/^9/, 'XXX XXX XXX'], [/^1/, 'X XXX XXXX'], 'XX XXX XXX'],
+    '+63': [[/^9/, 'XXX XXX XXXX'], [/^2/, 'X XXXX XXXX'], 'XX XXX XXXX'], '+92': [[/^3/, 'XXX XXXXXXX'], 'XX XXXXXXXX'],
+    '+48': [[/^(45|5[0137]|6[069]|7[2389]|88)/, 'XXX XXX XXX'], 'XX XXX XX XX'], '+351': ['XXX XXX XXX'], '+974': ['XXXX XXXX'],
+    '+40': [[/^[23]1/, 'XX XXX XXXX'], 'XXX XXX XXX'], '+7': ['(XXX) XXX-XX-XX'], '+966': ['XX XXX XXXX'],
+    '+46': [[/^8/, 'X XXX XXX XX'], 'XX XXX XX XX'], '+65': ['XXXX XXXX'], '+66': [[/^2/, 'X XXX XXXX'], [/^[689]/, 'XX XXX XXXX'], 'XX XXX XXX'],
+    '+216': ['XX XXX XXX'], '+90': ['XXX XXX XX XX'], '+255': [[/^2/, 'XX XXX XXXX'], 'XXX XXX XXX'], '+380': ['XX XXX XXXX'],
+    '+256': ['XXX XXX XXX'], '+44': [[/^7/, 'XXXX XXXXXX'], [/^2/, 'XX XXXX XXXX'], [/^(1.?1|[389])/, 'XXX XXX XXXX'], 'XXXX XXXXXX'],
+    '+1': ['(XXX) XXX-XXXX'], '+58': ['XXX-XXXXXXX'], '+84': [[/^2[48]/, 'XX XXXX XXXX'], 'XXX XXX XXX'], '+27': ['XX XXX XXXX']
+  };
+  /* Digits in the country's own layout; works on a part-typed number too. Extra digits join the last group. */
+  function formatPhone(dial, digits) {
+    var list = PHONE_FORMATS[dial];
+    if (!list) return digits;
+    var lead = '';
+    if (!KEEP_ZERO[dial] && digits.charAt(0) === '0') { lead = '0'; digits = digits.slice(1); }   // a typed trunk 0; dropped on leaving the field
+    var pick = list.filter(function (p) { return typeof p === 'string' || p[0].test(digits); })[0];
+    var fmt = typeof pick === 'string' ? pick : pick[1], out = '', n = 0;
+    for (var i = 0; i < fmt.length && n < digits.length; i++) out += fmt.charAt(i) === 'X' ? digits.charAt(n++) : fmt.charAt(i);
+    return (lead && out ? lead + ' ' : lead) + out + digits.slice(n);
+  }
+  /* "+91 9876543210" -> "+91 98765 43210"; anything that is not a full number we know comes back as typed. */
+  function formatIntlPhone(txt) {
+    var t = String(txt).trim();
+    if (!/^(\+|00)/.test(t)) return t;
+    var d = t.replace(/\D/g, '').replace(/^00/, '');
+    var dial = Object.keys(PHONE_RULES).filter(function (k) { return d.indexOf(k.slice(1)) === 0; })
+      .sort(function (a, b) { return b.length - a.length; })[0];
+    var r = dial && validatePhone(dial, '+' + d);
+    return r && r.ok ? dial + ' ' + formatPhone(dial, r.national) : t;
+  }
+  /* Formats the phone box while it is typed in, keeping the cursor after the same digit. */
+  function initPhoneFormat(ph, cc) {
+    var before = '';
+    function digitsOf(v) { return v.replace(/\D/g, ''); }
+    function onInput(e) {
+      var v = ph.value;
+      if (/^\s*(\+|00)/.test(v) || /[^\d\s().-]/.test(v)) { before = v; return; }   // a pasted +code, or a typing slip: leave it alone
+      var caret = ph.selectionStart == null ? v.length : ph.selectionStart;
+      var d = digitsOf(v), left = digitsOf(v.slice(0, caret)).length;
+      // Backspace on a space, hyphen or bracket removes the digit before it
+      if (e && e.inputType === 'deleteContentBackward' && d === digitsOf(before) && v.length < before.length && left) { d = d.slice(0, left - 1) + d.slice(left); left--; }
+      var out = formatPhone(cc.value, d), pos = 0, seen = 0;
+      while (pos < out.length && seen < left) if (/\d/.test(out.charAt(pos++))) seen++;
+      if (out !== v) {
+        ph.value = out;
+        if (document.activeElement === ph) try { ph.setSelectionRange(pos, pos); } catch (err) { /* not supported */ }
+      }
+      before = out;
+    }
+    function tidy() {
+      var r = validatePhone(cc.value, ph.value);
+      if (r.ok) ph.value = formatPhone(cc.value, r.national); else onInput();
+      before = ph.value;
+    }
+    ph.addEventListener('input', onInput);
+    ph.addEventListener('change', tidy);
+    ph.addEventListener('blur', tidy);
+    cc.addEventListener('change', function () { if (ph.value.trim()) tidy(); });
+  }
+
   function phoneHint(dial) {
     var rule = PHONE_RULES[dial];
     if (!rule) return '';
@@ -2273,6 +2514,7 @@
       }
       if (nm) { nm.addEventListener('blur', function () { if (nm.value.trim()) checkName(true); }); nm.addEventListener('input', function () { checkName(false); }); }
       if (st) st.addEventListener('change', function () { checkState(true); });
+      if (ph && cc) initPhoneFormat(ph, cc);   // before the checks, so they see the tidied number
       if (ph) { ph.addEventListener('blur', function () { if (ph.value.trim()) checkPhone(true); }); ph.addEventListener('input', function () { checkPhone(false); }); }
       if (em) { em.addEventListener('blur', function () { if (em.value.trim()) checkEmail(true); }); em.addEventListener('input', function () { checkEmail(false); }); }
       if (cc) cc.addEventListener('change', function () { showHint(cc); if (ph && ph.value.trim()) checkPhone(true); });
@@ -2328,7 +2570,7 @@
         var pv = validatePhone(data.country_code || '+91', data.phone_number);
         var ev = validateEmail(data.email);
 
-        data.phone = data.country_code + ' ' + pv.national;
+        data.phone = data.country_code + ' ' + formatPhone(data.country_code, pv.national);
         data.email = ev.email;
         delete data.country_code;
         delete data.phone_number;
@@ -2415,7 +2657,9 @@
 
   // Advisor contact routes, read from the page so they always match it.
   function advisorActions() {
-    var tel = $('a[href^="tel:"]'), mail = $('a[href^="mailto:"]'), wa = $('a[href*="wa.me/"]');
+    // the footer holds both offices' numbers: skip the other region's
+    var mine = ':not([data-region-only="' + (inUae() ? 'in' : 'ae') + '"] *)';
+    var tel = $('a[href^="tel:"]' + mine), mail = $('a[href^="mailto:"]'), wa = $('a[href*="wa.me/"]' + mine);
     var acts = [{ label: 'Reserve a call', section: { id: 'contact', page: 'home' }, primary: true }];
     if (wa) acts.push({ label: 'WhatsApp us', href: wa.getAttribute('href') });
     if (tel) acts.push({ label: 'Call ' + tel.textContent.trim(), href: tel.getAttribute('href') });
@@ -2454,7 +2698,7 @@
   }
 
   // Content that lives in main.js data rather than in the page text (the
-  // settlement stops, the work-hours planner) is handed to the chat too.
+  // settlement stops, the permitted work hours) is handed to the chat too.
   function chatExtraPassages() {
     var out = STOPS.map(function (s) {
       return {
@@ -2465,9 +2709,9 @@
     });
     out.push({
       title: 'How many hours can I work while studying? Part-time work hours on a student visa',
-      text: 'On a Stamp 2 student permission you can work part-time for up to ' + WEEK_MODES.term.total + ' ' + WEEK_MODES.term.note +
-        ', and up to ' + WEEK_MODES.hol.total + ' ' + WEEK_MODES.hol.note + '. We help you look for permitted part-time work from day one.',
-      sec: { id: 'funding', name: 'Funding: Earn while you learn', page: 'home' }, kind: 'faq'
+      text: 'On a Stamp 2 student permission you can work part-time for up to 20 hrs a week during term time, ' +
+        'and up to 40 hrs a week from June to September and 15 December to 15 January. We help you look for permitted part-time work from day one.',
+      sec: { id: 'relocate', name: 'Settle in Ireland', page: 'home' }, kind: 'faq'
     });
     return out;
   }
@@ -2523,7 +2767,7 @@
         return;
       }
       if (onHome) { close(); setTimeout(function () { goToSection(sec.id || 'top'); }, 200); }
-      else window.location.href = '/' + (sec.id ? '#' + sec.id : '');
+      else window.location.href = homePath() + (sec.id ? '#' + sec.id : '');
     }
     function push(role, content, before, actions, restoring) {
       var me = role === 'user';
@@ -2621,7 +2865,7 @@
       if (stage === 'phone') {
         var d = q.replace(/\D/g, '');
         if (/[a-z]/i.test(q) || d.length < 7 || d.length > 15) return "That doesn't look like a valid phone number. Please enter it with the country code, e.g. +91 98765 43210, or type *cancel*.";
-        lead.phone = q.slice(0, 40); stage = 'email';
+        lead.phone = formatIntlPhone(q).slice(0, 40); stage = 'email';
         return "Got it. Lastly, what's your **email address**?";
       }
       if (stage === 'email') {
@@ -3186,7 +3430,7 @@
       });
       $('[data-cmp-book]', cmpBox).addEventListener('click', function () {
         us.forEach(function (u) { shortlist.add(u.name); });
-        window.location.href = '/#contact';
+        window.location.href = homePath() + '#contact';
       });
     }
     function openCompare() {
@@ -3322,7 +3566,7 @@
     }
     // Shortlist -> the free counselling boarding pass on the home page
     $$('[data-tray-apply]').forEach(function (b) {
-      b.addEventListener('click', function () { window.location.href = '/#contact'; });   // the shortlist is already saved
+      b.addEventListener('click', function () { window.location.href = homePath() + '#contact'; });   // the shortlist is already saved
     });
     $$('[data-modal-close]').forEach(function (b) { b.addEventListener('click', closeModal); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
@@ -3355,10 +3599,11 @@
   initServices();
   initBoard();
   initTabs();
-  initWeek();
   initRoute();
   initHowStepper();
   initFaq();
+  initStoryPause();
+  initFaqTopics();
   initFaqMore();
   applyOrigin();
   initForms();

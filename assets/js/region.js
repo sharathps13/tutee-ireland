@@ -1,0 +1,72 @@
+/* ==========================================================================
+   Tutee Connect — Ireland: which region a page speaks to.
+   "in" is the India page (/), which is also what the rest of the world sees.
+   "ae" is the UAE page (/ae). _redirects sends visitors in the UAE from / to
+   /ae; nobody is redirected away from /ae.
+
+   Runs in <head>, before first paint, on every page:
+   - index.html and ae.html carry their region in <html data-region>.
+   - universities.html and 404.html are shared (<html data-region-auto>): the
+     region is the visitor's own choice if they made one, else the UAE for a
+     Dubai time zone, else India. It picks the office and phone number in the
+     footer (see [data-region-only] in tc-footer.css) and which home page the
+     links go to.
+   - The "See our UAE page" / "See our India page" links remember the choice in
+     a cookie, tc_uae or tc_india, which _redirects reads before the country.
+   ========================================================================== */
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var auto = root.hasAttribute('data-region-auto');
+  var DAYS_180 = 180 * 24 * 60 * 60;
+
+  function chosen() {
+    var m = /(?:^|;\s*)tc_(india|uae)=1/.exec(document.cookie || '');
+    return m ? (m[1] === 'uae' ? 'ae' : 'in') : '';
+  }
+  function byTimeZone() {
+    try { return Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Dubai' ? 'ae' : 'in'; } catch (e) { return 'in'; }
+  }
+  function remember(region) {
+    var end = '; path=/; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
+    document.cookie = (region === 'ae' ? 'tc_uae' : 'tc_india') + '=1; max-age=' + DAYS_180 + end;
+    document.cookie = (region === 'ae' ? 'tc_india' : 'tc_uae') + '=; max-age=0' + end;
+  }
+
+  function get() { return root.getAttribute('data-region') === 'ae' ? 'ae' : 'in'; }
+  function home() { return get() === 'ae' ? '/ae' : '/'; }
+
+  // Shared pages: links to the home page go to the visitor's own one.
+  function pointLinks() {
+    [].slice.call(document.querySelectorAll('a[href^="/"]:not([data-set-region])')).forEach(function (a) {
+      var m = /^\/(?:ae)?(#.*)?$/.exec(a.getAttribute('href'));
+      if (m) a.setAttribute('href', home() + (m[1] || ''));
+    });
+    // and the WhatsApp button to the visitor's own office (the footer has a row for each)
+    [].slice.call(document.querySelectorAll('a[href^="https://wa.me/"]')).forEach(function (a) {
+      if (a.closest('[data-region-only]')) return;
+      a.setAttribute('href', a.getAttribute('href').replace(/wa\.me\/\d+/, 'wa.me/' + (get() === 'ae' ? '971553799068' : '917358364959')));
+    });
+  }
+
+  if (auto) {
+    root.setAttribute('data-region', chosen() || byTimeZone());
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pointLinks);
+    else pointLinks();
+  }
+
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('[data-set-region]');
+    if (!a) return;
+    var region = a.getAttribute('data-set-region') === 'ae' ? 'ae' : 'in';
+    remember(region);
+    if (!auto) return;            // a home page: the link itself opens the other one
+    e.preventDefault();           // a shared page: change it in place
+    root.setAttribute('data-region', region);
+    pointLinks();
+    var back = document.querySelector('.tcf-region [data-set-region="' + (region === 'ae' ? 'in' : 'ae') + '"]');
+    if (back) back.focus();       // the link just used is hidden now
+  });
+
+  window.tcRegion = { get: get, home: home };
+})();
