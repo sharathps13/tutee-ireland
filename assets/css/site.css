@@ -3200,3 +3200,104 @@ body.has-tray .cmpbar { bottom: 90px; }
 .drawer__region { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 8px 0 0; color: rgba(255,255,255,.8); font-size: 1rem; }
 .drawer__region img { border-radius: 50%; }
 .drawer__region a { display: inline-flex; align-items: center; min-height: 44px; color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ==========================================================================
+   22 Dec 2026: the university directory on phones, "map first" (the owner's pick of three designs).
+   The map fills the top, then a sheet with the search box, the towns as buttons, the count with the
+   Filters button, and one row per institution that opens on a tap. Markup and script are shared with
+   the wider layout: .towns, .umeta, .umore and .filters__count are phone-only (.m-only).
+   ========================================================================== */
+.map .hit { display: none; }
+@media (max-width: 640px) {
+  .dir-hero { padding: 78px 0 0; }
+  .dir-hero__contours { display: none; }
+  .dir-hero__grid { position: relative; gap: 0; }
+  .dir-hero__grid > div:first-child { display: contents; }
+  .dir-hero .back-home, .dir-hero .kicker, .dir-hero .lede, .dir-hero .hero-pills, .dir-hero .us-chips, .map__legend, .map__tip { display: none; }
+  .dir-hero__grid > *, .dir-hero h1, .dir-hero .search, .dir-hero .us-help { grid-column: 1; min-width: 0; }
+  .dir-hero h1 { grid-row: 1; z-index: 1; align-self: start; width: 5em; margin: 14px 0 0; font-size: 1.8rem; line-height: 1.03; letter-spacing: -.02em; pointer-events: none; }
+  .map { grid-row: 1; justify-self: end; width: min(68vw, 262px); margin: 0 -8px -6px 0; }
+  .map .land { animation-duration: 1.4s; animation-delay: 0s; }
+  .map .land-fill { animation-delay: .5s; }
+  .map .city { animation-delay: calc(.4s + var(--i) * 25ms); }
+  .map .hit { display: block; fill: transparent; }
+  .map .label { font-size: 17px; }
+  .map [data-city="Dublin"] .label { transform: translate(-22px, 0); }
+  .map [data-city="Sligo"] .label { transform: translate(-28px, 17px); }
+  .map [data-city="Cork"] .label { transform: translate(-24px, 19px); }
+  .map [data-city="Athlone"] .label { transform: translate(6px, 31px); }
+  .map [data-city="Waterford"] .label { transform: translate(-46px, 18px); }
+  .map .city.is-on .core { fill: #fff; stroke: var(--shamrock-2); stroke-width: 4; }
+
+  /* the sheet: a rounded panel in the page's own colour behind the search box and the towns */
+  .dir-hero__grid::after { content: ''; grid-column: 1; grid-row: 2 / 5; z-index: -1; align-self: stretch; margin: 0 calc(var(--gutter) * -1); border-radius: 22px 22px 0 0; background: var(--mist); }
+  .dir-hero .search { --d: 100 !important; grid-row: 2; flex-wrap: nowrap; max-width: none; margin: 16px 0 0; padding: 2px 6px 2px 16px; border-radius: 999px; border: 1.5px solid var(--line-strong); box-shadow: none; }
+  .dir-hero .search input { flex: 1; font-size: 1rem; }
+  .dir-hero .search .btn { display: none; }   /* results change as you type */
+  .dir-hero .search__clear { width: 44px; height: 44px; }
+  .dir-hero .us-help { grid-row: 3; margin: 0; max-width: none; }
+  /* the examples stay out of the way; once something is typed, the line says how many match */
+  .dir-hero .us-hint { display: none; margin: 10px 2px 0; color: var(--ink); }
+  .dir-hero .search:has(input:not(:placeholder-shown)) ~ .us-help .us-hint { display: block; }
+  .towns { grid-row: 4; display: flex; gap: 8px; margin: 0 calc(var(--gutter) * -1); padding: 12px var(--gutter) 10px; overflow-x: auto; scrollbar-width: none; position: relative; }
+  .towns::-webkit-scrollbar { display: none; }
+  .towns button { flex: none; height: 44px; padding: 0 16px; border: 1.5px solid var(--line-strong); border-radius: 999px; background: #fff; color: var(--forest); font-weight: 700; font-size: .95rem; white-space: nowrap; }
+  .towns button[aria-pressed="true"] { background: var(--forest); border-color: var(--forest); color: #fff; }
+
+  /* one bar: how many, and the Filters button; applied filters go on a second line */
+  .filters { padding: 6px 0; }
+  .filters__row { flex-wrap: wrap; justify-content: space-between; gap: 6px 10px; }
+  .filters__count { flex: 1; min-width: 0; margin: 0; font-family: var(--f-display); font-weight: 700; font-size: 1.2rem; line-height: 1.15; letter-spacing: -.01em; color: var(--forest); }
+  .fbtn { height: 44px; font-size: .95rem; }
+  .filters .view-toggle { display: none; }
+  .factive { order: 3; flex: 1 0 100%; }
+  .factive:not(:has([data-off="course"], [data-off="type"])) { display: none; }   /* a town alone already shows above */
+  .factive .fon { min-height: 44px; font-size: .88rem; max-width: 230px; }
+
+  .results { display: flex; flex-direction: column; }
+  .results > * { flex: none; min-width: 0; }
+  .results-meta { order: 1; padding: 22px 0 0; }
+  .results-meta h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .results .cta-band { order: 2; margin-top: 30px; }
+  .more-wrap { margin-top: 18px; }
+  .more-wrap .btn { width: 100%; justify-content: center; }
+
+  /* one row per institution */
+  .results .ugrid { gap: 0; }
+  .ugrid .ucard, .ugrid.is-list .ucard {
+    display: grid; grid-template-columns: 42px minmax(0, 1fr) 44px; align-items: center; gap: 0 12px; padding: 12px 0;
+    border: 0; border-bottom: 1px solid var(--line-strong); border-radius: 0; background: none; box-shadow: none; transform: none;
+  }
+  .ugrid .ucard__top, .ugrid.is-list .ucard__top { grid-column: 1; grid-row: 1 / 3; align-self: center; }
+  .ugrid .ucard .utype, .ugrid .ucard .uloc, .ugrid .ucard .rank small { display: none; }
+  .ugrid .ucard .rank b { width: 42px; min-width: 42px; height: 42px; padding: 0; border-radius: 12px; font-family: var(--f-display); font-style: normal; font-weight: 800; font-size: 1.05rem; line-height: 1; letter-spacing: -.02em; background: var(--mint); color: var(--forest); }
+  .ugrid .ucard[data-t="University"] .rank b { background: #fde9d5; color: #8a4a06; }
+  .ugrid .ucard[data-t="Technological University"] .rank b { background: #cfe9da; color: #0b5f39; }
+  .ugrid .ucard[data-t="Specialist"] .rank b { background: #f6e1e1; color: var(--claret); }
+  .ugrid .ucard[data-t="Language School"] .rank b { background: #dfe9fb; color: #284b8f; }
+  .ugrid .ucard h3 { grid-column: 2; grid-row: 1; align-self: end; font-size: 1.06rem; line-height: 1.2; text-wrap: pretty; overflow-wrap: break-word; }
+  .ugrid .umeta { grid-column: 2; grid-row: 2; align-self: start; margin: 2px 0 0; color: var(--muted); font-size: .9rem; font-weight: 600; line-height: 1.3; }
+  .umore { grid-column: 1 / 3; grid-row: 1 / 3; align-self: stretch; min-height: 48px; z-index: 1; padding: 0; border: 0; background: none; }
+  .ugrid .ucard__foot, .ugrid.is-list .ucard__foot { display: contents; }
+  .ugrid .ucard .pick { grid-column: 3; grid-row: 1 / 3; width: 44px; height: 44px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
+  .ugrid .ucard .pick i { width: 24px; height: 24px; background: none; color: var(--shamrock-ink); }
+  .ugrid .ucard .pick i svg { width: 19px; height: 19px; }
+  .ugrid .ucard .pick[aria-pressed="true"] i { background: none; color: #fff; transform: none; }
+  .ugrid .ucard .pick i::after { display: none; }
+  .ugrid .ucard .subjects, .ugrid .ucard .ucard__foot div, .ugrid .ucard .cmp-pick { grid-column: 2 / 4; display: none; }
+  .ugrid .ucard.is-open .subjects { display: flex; margin-top: 12px; }
+  .ugrid .ucard .subjects span { background: #fff; font-size: .85rem; color: var(--ink); }
+  .ugrid .ucard.is-open .ucard__foot div { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: baseline; gap: 5px; margin-top: 12px; font-size: .92rem; }
+  .ugrid .ucard.is-open .cmp-pick { display: inline-flex; justify-self: start; height: 44px; margin: 10px 0 4px; padding: 0 18px; border-style: solid; font-size: .92rem; color: var(--forest); }
+
+  /* the shortlist bar on one line, so it does not cover the rows under the map */
+  .tray { flex-wrap: nowrap; gap: 8px; padding: 8px; border-radius: 999px; }
+  .tray__count { width: 44px; height: 44px; }
+  .tray__names small { font-size: .84rem; line-height: 1.2; }
+  .tray__added { display: none; }
+  .tray .btn { flex: 1; order: 1; min-height: 44px; justify-content: center; padding: 0 16px; font-size: .88rem; white-space: nowrap; }
+  .tray .btn svg { display: none; }
+  .tray__clear { order: 2; }
+  body.has-tray .cmpbar { bottom: calc(146px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 459px) { .tray__names { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }

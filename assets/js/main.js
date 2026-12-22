@@ -13,7 +13,8 @@
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // India page or UAE page, and its address: see assets/js/region.js
   function inUae() { return root.getAttribute('data-region') === 'ae'; }
-  function homePath() { return inUae() ? '/ae' : '/'; }
+  function sitePath(p) { return window.tcRegion ? window.tcRegion.path(p) : p; }   // assets/js/region.js
+  function homePath() { return sitePath(inUae() ? '/ae' : '/'); }
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -2762,7 +2763,7 @@
       var onHome = isHome();
       if (sec.page === 'universities') {
         // The directory always opens in its own tab, so the home page (and a half-filled form) stays put.
-        if (onHome) { var w = window.open('/universities', '_blank'); if (w) w.opener = null; else window.location.href = '/universities'; }
+        if (onHome) { var w = window.open(sitePath('/universities'), '_blank'); if (w) w.opener = null; else window.location.href = sitePath('/universities'); }
         else { close(); window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' }); }
         return;
       }
@@ -3037,6 +3038,7 @@
     var typeBox = $('[data-uni-types]'), courseBox = $('[data-uni-courses]'), citySel = $('[data-uni-city]');
     var countEl = $('[data-uni-count]'), moreWrap = $('[data-uni-more-wrap]'), moreBtn = $('[data-uni-more]'), moreNote = $('[data-uni-more-note]');
     var emptyBox = $('[data-uni-empty]');
+    var towns = $('[data-towns]'), countM = $('[data-uni-count-m]');   // phones only
     var mapCities = $('[data-map-cities]'), tip = $('[data-map-tip]'), mapBox = $('[data-map]');
     var tray = $('[data-tray]'), trayCount = $('[data-tray-count]'), trayNames = $('[data-tray-names]');
     var modal = $('[data-modal]'), modalSubmit = $('[data-modal-submit]');
@@ -3073,6 +3075,7 @@
         var xy = CITY_XY[c], r = (3.2 + Math.sqrt(counts[c]) * 1.25).toFixed(1);
         var label = LABELLED[c] ? '<text class="label" x="' + (xy[0] + (c === 'Dublin' ? 10 : -6)) + '" y="' + (xy[1] - (+r) - 5) + '" text-anchor="' + (c === 'Dublin' ? 'start' : 'middle') + '">' + esc(c) + '</text>' : '';
         return '<g class="city" tabindex="0" role="button" data-city="' + esc(c) + '" data-n="' + counts[c] + '" style="--i:' + i + '" aria-label="' + esc(c) + ', ' + counts[c] + ' institution' + (counts[c] === 1 ? '' : 's') + '">' +
+          '<circle class="hit" cx="' + xy[0] + '" cy="' + xy[1] + '" r="20"/>' +
           '<circle class="halo" cx="' + xy[0] + '" cy="' + xy[1] + '" r="' + r + '"/>' +
           '<circle class="core" cx="' + xy[0] + '" cy="' + xy[1] + '" r="' + r + '"/>' + label + '</g>';
       }).join('');
@@ -3085,8 +3088,21 @@
         g.addEventListener('pointerleave', hideTip);
         g.addEventListener('blur', hideTip);
       });
+      buildTowns(counts);
       paintMap();
     }
+    // Phones: the same towns as a row of buttons under the map, biggest first
+    function buildTowns(counts) {
+      if (!towns) return;
+      var names = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a] || a.localeCompare(b); });
+      towns.innerHTML = '<button type="button" data-town="">All towns</button>' + names.map(function (c) {
+        return '<button type="button" data-town="' + esc(c) + '">' + esc(c) + ' <span>(' + counts[c] + ')</span></button>';
+      }).join('');
+    }
+    if (towns) towns.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-town]');
+      if (b) setCity(b.getAttribute('data-town') || null);
+    });
     function showTip(g) {
       if (!tip || !mapBox) return;
       var core = $('.core', g).getBoundingClientRect(), box = mapBox.getBoundingClientRect();
@@ -3099,6 +3115,12 @@
     function hideTip() { if (tip) tip.classList.remove('on'); }
     function paintMap() {
       $$('.city', mapCities || document).forEach(function (g) { g.classList.toggle('is-on', g.getAttribute('data-city') === state.city); });
+      if (towns) $$('[data-town]', towns).forEach(function (b) {
+        var on = b.getAttribute('data-town') === (state.city || '');
+        b.setAttribute('aria-pressed', on);
+        // keep the chosen town in view in the row (sideways only, the page itself does not move)
+        if (on && towns.clientWidth) towns.scrollTo({ left: b.offsetLeft - (towns.clientWidth - b.offsetWidth) / 2, behavior: reduceMotion ? 'auto' : 'smooth' });
+      });
     }
 
     /* --- Filters --- */
@@ -3250,7 +3272,8 @@
 
     function setCity(c, scroll) {
       state.city = c; paintMap(); apply(true);
-      if (scroll && c && filters) {
+      // on phones the list already shows under the map, so the page stays where it is
+      if (scroll && c && filters && !window.matchMedia('(max-width: 640px)').matches) {
         var y = filters.getBoundingClientRect().top + window.scrollY - 90;
         if (window.scrollY < y) window.scrollTo({ top: y, behavior: reduceMotion ? 'auto' : 'smooth' });
       }
@@ -3279,6 +3302,9 @@
         '<div class="ucard__top">' + rank + '<span class="utype" data-t="' + esc(u.type) + '">' + esc(u.type) + '</span></div>' +
         '<h3>' + (US && found ? US.mark(u.name, found) : esc(u.name)) + '</h3>' +
         '<p class="uloc">' + icon('i-pin') + esc(u.location) + '</p>' +
+        // phones: each card is one row; this line replaces the type and place, and the button opens the rest
+        '<p class="umeta m-only">' + esc((u.type === 'Specialist' ? 'Specialist college' : u.type) + ' in ' + cityOf(u)) + '</p>' +
+        '<button class="umore m-only" type="button" data-more aria-expanded="false" aria-label="Details: ' + esc(u.name) + '"></button>' +
         (subjects.length ? '<div class="subjects">' + subjects.map(function (s) { return '<span>' + esc(s) + '</span>'; }).join('') + '</div>' : '') +
         '<div class="ucard__foot"><div>Eligible courses<b>' + esc(u.programmes || '—') + '</b></div>' +
         '<button class="cmp-pick" type="button" data-cmp="' + esc(u.name) + '" aria-pressed="' + (compare.indexOf(u.name) > -1) + '">' + icon(compare.indexOf(u.name) > -1 ? 'i-check' : 'i-plus') + '<span>Compare</span></button>' +
@@ -3296,6 +3322,7 @@
       bindPicks();
       var n = filtered.length;
       if (countEl) countEl.textContent = n + (n === 1 ? ' institution' : ' institutions') + (state.city ? ' in ' + state.city : '');
+      if (countM && countEl) countM.textContent = countEl.textContent;
       if (emptyBox) emptyBox.classList.toggle('hidden', n !== 0);
       grid.classList.toggle('hidden', n === 0);
       if (moreWrap) moreWrap.classList.toggle('hidden', state.shown >= n);
@@ -3303,6 +3330,11 @@
       if (clearBtn) clearBtn.classList.toggle('hidden', !state.q);
       if (usHint && US) usHint.textContent = US.status(n, found, bestFirst());
     }
+
+    grid.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-more]');
+      if (b) b.setAttribute('aria-expanded', b.closest('.ucard').classList.toggle('is-open'));
+    });
 
     function bindPicks() {
       $$('[data-pick]:not([data-bound])', grid).forEach(function (b) {

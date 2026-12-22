@@ -33,13 +33,26 @@
     document.cookie = (region === 'ae' ? 'tc_india' : 'tc_uae') + '=; max-age=0' + end;
   }
 
+  // Netlify serves /universities and /ae without ".html". A page opened as a file, or through a basic local
+  // server, has no such addresses, so there (and only there) links go to the files themselves.
+  var FILES = { '/': './index.html', '/ae': './ae.html', '/universities': './universities.html' };
+  var onDisk = !/^https?:$/.test(location.protocol) ||
+    /^(localhost|\[::1\]|127\.\d+\.\d+\.\d+|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(location.hostname);
+  function path(p) { return onDisk && FILES[p] ? FILES[p] : p; }
+  function localLinks() {
+    [].slice.call(document.querySelectorAll('a[href^="/"]')).forEach(function (a) {
+      var m = /^([^#]*)(#.*)?$/.exec(a.getAttribute('href'));
+      if (FILES[m[1]]) a.setAttribute('href', FILES[m[1]] + (m[2] || ''));
+    });
+  }
+
   function get() { return root.getAttribute('data-region') === 'ae' ? 'ae' : 'in'; }
-  function home() { return get() === 'ae' ? '/ae' : '/'; }
+  function home() { return path(get() === 'ae' ? '/ae' : '/'); }
 
   // Shared pages: links to the home page go to the visitor's own one.
   function pointLinks() {
-    [].slice.call(document.querySelectorAll('a[href^="/"]:not([data-set-region])')).forEach(function (a) {
-      var m = /^\/(?:ae)?(#.*)?$/.exec(a.getAttribute('href'));
+    [].slice.call(document.querySelectorAll('a[href^="/"]:not([data-set-region]), a[href^="./"]:not([data-set-region])')).forEach(function (a) {
+      var m = /^(?:\/(?:ae)?|\.\/(?:index|ae)\.html)(#.*)?$/.exec(a.getAttribute('href'));
       if (m) a.setAttribute('href', home() + (m[1] || ''));
     });
     // and the WhatsApp button to the visitor's own office (the footer has a row for each)
@@ -53,6 +66,10 @@
     root.setAttribute('data-region', chosen() || byTimeZone());
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pointLinks);
     else pointLinks();
+  }
+  if (onDisk) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', localLinks);
+    else localLinks();
   }
 
   document.addEventListener('click', function (e) {
@@ -68,5 +85,5 @@
     if (back) back.focus();       // the link just used is hidden now
   });
 
-  window.tcRegion = { get: get, home: home };
+  window.tcRegion = { get: get, home: home, path: path };
 })();

@@ -36,6 +36,13 @@ Everything respects `prefers-reduced-motion`.
 its number of institutions, and clicking one filters the directory. Type chips (with live counts),
 sort, grid/list view, a shortlist tray and an apply modal complete it.
 
+On phones (up to 640px) the same page is "map first", the owner's pick of three designs (22 Dec 2026): the map
+fills the top, then search, the towns as buttons, the count beside Filters, and one row per institution that
+opens on a tap. Its styles are the last block of `site.css`.
+
+Links use the live addresses (`/universities`, `/ae`). Opened as files or from a local server, `region.js` points
+them at the `.html` files instead, so the pages work without Netlify.
+
 **No monetary amounts appear anywhere** on the site, including the chatbot replies. Keep it that
 way when editing copy.
 
