@@ -107,7 +107,7 @@ html[data-region="ae"] [data-region-only="in"],html:not([data-region="ae"]) [dat
    Order: every country, the local office, the call button, then the logo and legal lines.
    Wider screens keep the columns above. */
 .tcf-phone{display:none}
-.tcf-region{margin-top:12px;font-size:14px;color:var(--tcf-muted)}
+.tcf .tcf-region{margin-top:16px;font-size:14px;color:var(--tcf-muted)}
 .tcf-region a{color:var(--tcf-ink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
 @media (max-width:640px){
   .tcf-wrap{display:flex;flex-direction:column;padding-top:28px}
