@@ -983,7 +983,9 @@ p { margin: 0 0 1em; }
    ========================================================================== */
 .checkin { position: relative; overflow: hidden; }
 .checkin::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(50% 50% at 10% 0%, rgba(22,155,98,.4), transparent 70%), radial-gradient(45% 50% at 95% 100%, rgba(242,146,43,.28), transparent 70%); }
-.checkin__sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* A layer of its own: its dashes flow (a repaint every frame), and in the section's own layer
+   that repainted the background and the booking ticket's shadow along with them. */
+.checkin__sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; will-change: transform; }
 .checkin__sky .trail { fill: none; stroke: rgba(255,255,255,.16); stroke-width: 2; stroke-dasharray: 3 12; animation: trail 30s linear infinite; }
 .checkin__sky .trail--b { animation-duration: 42s; animation-direction: reverse; }
 @keyframes trail { to { stroke-dashoffset: -600; } }
@@ -993,7 +995,10 @@ p { margin: 0 0 1em; }
 .checkin__head { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 20px 64px; align-items: end; margin-bottom: clamp(32px, 5vw, 52px); }
 @media (max-width: 860px) { .checkin__head { grid-template-columns: 1fr; } }
 
-.ticket { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 320px; filter: drop-shadow(0 40px 46px rgba(0,0,0,.45)); }
+/* box-shadow, not filter: drop-shadow(): the outline is a plain rounded box, so they look the same,
+   but the filter was blurred again on every frame. (A blur of 92px here is 46px in drop-shadow.)
+   Keep the radius equal to the parts' outer corners. */
+.ticket { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) 320px; border-radius: 30px; box-shadow: 0 40px 92px rgba(0,0,0,.45); }
 .ticket__main { position: relative; overflow: hidden; background: #fbfaf6; color: var(--ink); border-radius: 30px 0 0 30px; display: flex; flex-direction: column; }
 .ticket__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 30px; background: var(--shamrock-ink); color: #fff; font-weight: 700; font-size: .9rem; }
 .ticket__bar span { display: inline-flex; align-items: center; gap: 10px; }
@@ -1067,7 +1072,7 @@ p { margin: 0 0 1em; }
 .offices-line b { color: rgba(233,243,238,.85); }
 
 @media (max-width: 860px) {
-  .ticket { grid-template-columns: 1fr; }
+  .ticket { grid-template-columns: 1fr; border-radius: 26px; }
   .ticket__main { border-radius: 26px 26px 0 0; }
   .ticket__stub { border-radius: 0 0 26px 26px; border-left: 0; border-top: 3px dashed rgba(12,58,51,.35); }
   .ticket__stub::before, .ticket__stub::after { top: -18px; bottom: auto; }
@@ -1679,7 +1684,7 @@ body.has-tray .dock { bottom: 92px; }
 
   /* ---------- Free counselling: slim boarding pass ---------- */
   .checkin__head { margin-bottom: 22px; }
-  .ticket { filter: drop-shadow(0 24px 30px rgba(0,0,0,.4)); }
+  .ticket { box-shadow: 0 24px 60px rgba(0,0,0,.4); }
   .ticket__bar { padding: 10px 16px; font-size: .78rem; }
   .ticket__bar img { width: 24px; height: 24px; }
   .ticket__tri { height: 4px; }
@@ -1822,14 +1827,23 @@ body.has-tray .dock { bottom: 92px; }
 /* ==========================================================================
    PERFORMANCE
    ========================================================================== */
-/* Infinite animations rest while they are off screen (main.js adds .is-offscreen). */
-.is-offscreen, .is-offscreen * { animation-play-state: paused !important; }
+/* Animations rest while they are off screen (main.js adds .is-offscreen). Name each one here:
+   `.is-offscreen *` restyled every element of a section (up to 1,400) each time it came or went. */
+.is-offscreen, .is-offscreen :is(
+  .hero__bg img, .deck__hint > svg, .pin-chip, .marquee__track, .panel__bar > i,
+  .newsban__card, .newsban__title, .newsban__body > *, .newsban__bar > i, .newsban__list > li,
+  .pass--big, .pass__line > svg, .pane > *, .logo-wall > figure, .traveller > svg, .qa__a,
+  .trail, .tstep, .field-msg, .alert, .prefs__list > li,
+  .land, .land-fill, .city, .halo, .ucard, .knot, .fon, .fbtn__n
+) { animation-play-state: paused !important; }
+.is-offscreen :is(.scroll-cue > span, .live-dot, .stop__dot)::after,
+.is-offscreen .pick > i::after { animation-play-state: paused !important; }
 /* The hero's scroll progress, set by main.js on every scroll frame on the three
    elements that use it (.hero__bg, .hero__copy, .deck). Not inherited, so a
    change restyles only those three, not everything inside them. */
 @property --p { syntax: '<number>'; inherits: false; initial-value: 0; }
 /* Once the live hero canvas is drawing over it, the still photo stops its slow zoom. */
-.hero__bg:has(.hero__fx.is-on) > img { animation: none; }
+.hero__bg:has(.hero__fx.is-on) img { animation: none; }
 
 /* Small translucent badges that move with the page (or sit over the live hero,
    which changes 30 times a second) get plain fills instead of a backdrop blur:
@@ -1850,9 +1864,17 @@ body.has-tray .dock { bottom: 92px; }
    (initLazyRender) draws each one once in idle time (.cv-warm) so the browser
    remembers its real height (contain-intrinsic-size: auto): in-page links, the
    progress bar and the scrollbar then use true positions. Nothing in these
-   sections reaches outside its own box, so the containment clips nothing. */
-.js #home ~ section, .js #home ~ .band { contain-intrinsic-size: auto 900px; }
-.js #home ~ section:not(.cv-warm), .js #home ~ .band:not(.cv-warm) { content-visibility: auto; }
+   sections reaches outside its own box, so the containment clips nothing.
+   The university ticker (.band) is left out: phones show it on the first screen,
+   where arriving a moment late counted as a layout shift. */
+.js #home ~ section { contain-intrinsic-size: auto 900px; }
+.js #home ~ section:not(.cv-warm) { content-visibility: auto; }
+
+/* Phones: the panel photos wait for the hero's (main.js, initPanelPhotos). Moved aside, a lazy photo
+   is not fetched, and its place in the layout stays. `translate`, because `transform` has a transition. */
+@media (max-width: 640px) {
+  .js .panels:not(.is-fed) .panel > img { translate: -9999px 0; }
+}
 
 /* Ticker edge fades: gradient overlays in the band's own colour instead of a
    mask (a mask over a moving layer is re-applied on every frame). */
@@ -3136,7 +3158,7 @@ body.has-tray .cmpbar { bottom: 90px; }
   /* Free counselling form: each step fits one phone screen, inside the card. The flight strip and the
      tear-off stub are decoration, so phones leave them out. Every control's text is 16px or more: under
      that, iPhones zoom the page in when a field is tapped, and the form no longer fits the screen. */
-  #contact .ticket { width: 100%; max-width: 100%; }
+  #contact .ticket { width: 100%; max-width: 100%; border-radius: 24px; }
   .ticket__flight, .ticket__stub { display: none; }
   .ticket__main { min-width: 0; border-radius: 24px; }
   .ticket__bar { padding: 9px 16px; font-size: .92rem; }

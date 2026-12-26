@@ -93,17 +93,17 @@
     warmSections(list);
   }
   function initLazyRender() {
-    var all = $$('#home ~ section, #home ~ .band');
+    var all = $$('#home ~ section');
     if (!all.length || !('contentVisibility' in root.style)) return;
     cvTodo = all.slice();
-    var width = window.innerWidth, resizeT = 0, running = false;
+    var width = 0, resizeT = 0, running = false;   // width: read after the first paint, when it costs no extra layout
     function next() {
       if (!cvTodo.length) { running = false; return; }
       warmSections([cvTodo.shift()]);
       setTimeout(function () { idle(next); }, 32);
     }
     function start() { if (!running && cvTodo.length) { running = true; idle(next); } }
-    afterFirstPaint(function () { setTimeout(start, 1000); });
+    afterFirstPaint(function () { width = window.innerWidth; setTimeout(start, 1000); });
     // plain #links scroll natively, right after their click handlers
     document.addEventListener('click', function (e) {
       if (e.target.closest && e.target.closest('a[href*="#"]')) settleLayout();
@@ -273,27 +273,31 @@
   function setClass(el, cls, on) { if (el.classList.contains(cls) !== on) el.classList.toggle(cls, on); }
   function initScrollEngine() {
     var ticking = false, dirty = true;
+    function measure() { dirty = false; for (var m = 0; m < measurers.length; m++) measurers[m](); }
     function run() {
       ticking = false;
-      if (dirty) { dirty = false; for (var m = 0; m < measurers.length; m++) measurers[m](); }
+      if (dirty) measure();
       var y = window.scrollY, vh = window.innerHeight;
       for (var i = 0; i < scrollers.length; i++) scrollers[i](y, vh);
     }
     function req() { if (!ticking) { ticking = true; requestAnimationFrame(run); } }
-    function remeasure() { dirty = true; req(); }
-    // Page-height changes can arrive in bursts (images, reveals, accordions):
-    // measure at most every 200 ms for those.
-    var settleT = 0;
-    function remeasureSoon() { if (!settleT) settleT = setTimeout(function () { settleT = 0; remeasure(); }, 200); }
+    // A ResizeObserver runs straight after the browser's own layout, when reading
+    // positions is free. Measuring at the start of a scroll frame instead forced a
+    // second style and layout pass whenever a section had just been rendered.
+    // It also catches lazy images, the FAQ accordion, passes opening: anything
+    // that changes the page's height. Its first call is the first pass.
+    var ro = 'ResizeObserver' in window ? new ResizeObserver(function () { measure(); req(); }) : null;
+    // observing again asks for one more call after the next layout
+    function remeasure() {
+      if (!ro) { dirty = true; req(); return; }
+      ro.unobserve(document.body);
+      ro.observe(document.body);
+    }
     window.addEventListener('scroll', req, { passive: true });
     window.addEventListener('resize', remeasure);
     window.addEventListener('load', remeasure);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(remeasure);
-    // lazy images, the FAQ accordion, passes opening: anything that changes the page's height
-    if ('ResizeObserver' in window) new ResizeObserver(remeasureSoon).observe(document.body);
-    // First pass on the next frame, after the browser's own first layout and
-    // paint, instead of forcing that layout during start-up.
-    req();
+    remeasure();
   }
 
   function initHeaderScroll() {
@@ -377,7 +381,31 @@
       s.async = true;
       document.body.appendChild(s);
     }
-    afterFirstPaint(function () { setTimeout(function () { idle(go, 3000); }, 2000); });
+    // Compiling its shader keeps the GPU busy for up to half a second, which froze
+    // a scroll that was under way. So it also waits for the hero to be on screen
+    // and the page to have been still for a moment.
+    var CALM = 1200, lastScroll = 0, onScreen = true, waiting = 0, done = false;
+    function tryGo() {
+      clearTimeout(waiting);
+      if (done || !onScreen) return;                 // the observer calls again when the hero is back
+      var left = lastScroll ? CALM - (performance.now() - lastScroll) : 0;
+      if (left > 0) { waiting = setTimeout(tryGo, left + 20); return; }
+      done = true;
+      window.removeEventListener('scroll', scrolled);
+      idle(go, 3000);
+    }
+    function scrolled() { lastScroll = performance.now(); }
+    window.addEventListener('scroll', scrolled, { passive: true });
+    afterFirstPaint(function () {
+      setTimeout(function () {
+        if (!('IntersectionObserver' in window)) { tryGo(); return; }
+        new IntersectionObserver(function (en, obs) {
+          if (done) { obs.disconnect(); return; }
+          onScreen = en[0].isIntersecting;
+          tryGo();
+        }).observe($('[data-hero-fx]'));
+      }, 2000);
+    });
   }
 
   function initHero() {
@@ -563,6 +591,26 @@
    * card is open, nothing moves by itself, and the arrows below do the same
    * as a swipe.
    * ------------------------------------------------------------------ */
+  /* Phones: the panels start just below the first screen, so the browser fetched their first photos
+     alongside the hero's, and on a slow connection the hero took longer to appear. site.css keeps
+     them out of its reach until .is-fed: once the hero is drawn, or at the first touch or scroll. */
+  function initPanelPhotos() {
+    var wrap = $('[data-panels]'), hero = $('.hero__bg img');
+    if (!wrap) return;
+    var events = ['scroll', 'touchstart', 'pointerdown', 'keydown'];
+    function feed() {
+      wrap.classList.add('is-fed');
+      events.forEach(function (type) { window.removeEventListener(type, feed); });
+    }
+    // two frames on, the photo that has just arrived is on the screen
+    function drawn() { requestAnimationFrame(function () { requestAnimationFrame(feed); }); }
+    if (!hero || hero.complete) { drawn(); return; }
+    events.forEach(function (type) { window.addEventListener(type, feed, { passive: true }); });
+    hero.addEventListener('load', drawn, { once: true });
+    hero.addEventListener('error', feed, { once: true });
+    setTimeout(feed, 5000);
+  }
+
   function initPanels() {
     var wrap = $('[data-panels]');
     if (!wrap) return;
@@ -577,9 +625,12 @@
         var on = j === i;
         p.classList.toggle('is-active', on);
         $('.panel__hit', p).setAttribute('aria-expanded', on ? 'true' : 'false');
-        var bar = $('.panel__bar i', p);
-        bar.style.animation = 'none'; bar.offsetWidth; bar.style.animation = '';
       });
+      if (!wrap.classList.contains('is-auto')) return;   // no bar is running
+      var bars = $$('.panel__bar i', wrap);
+      bars.forEach(function (b) { b.style.animation = 'none'; });
+      wrap.offsetWidth;                                  // one layout for all five, not one each
+      bars.forEach(function (b) { b.style.animation = ''; });
     }
     function schedule() {
       clearTimeout(timer);
@@ -813,8 +864,21 @@
    * ------------------------------------------------------------------ */
   function initOffscreen() {
     if (!('IntersectionObserver' in window)) return;
+    // The little planes over the booking section fly by SVG's own animation, which CSS cannot
+    // pause: left alone they kept the whole page drawing at full speed wherever the reader was.
+    var skies = [];
+    $$('animateMotion').forEach(function (a) {
+      var svg = a.ownerSVGElement;
+      if (svg && svg.pauseAnimations && skies.indexOf(svg) < 0) skies.push(svg);
+    });
     var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) { e.target.classList.toggle('is-offscreen', !e.isIntersecting); });
+      entries.forEach(function (e) {
+        e.target.classList.toggle('is-offscreen', !e.isIntersecting);
+        skies.forEach(function (svg) {
+          if (!e.target.contains(svg)) return;
+          if (e.isIntersecting) svg.unpauseAnimations(); else svg.pauseAnimations();
+        });
+      });
     }, { rootMargin: '100px 0px' });
     $$('main > section, main > .band, .marquee, .footer').forEach(function (el) { io.observe(el); });
   }
@@ -860,6 +924,8 @@
     });
   }
   function newsPicture(it, idx, cls, w) {
+    if (window.matchMedia('(max-width: 640px)').matches) return '';   // phones show the headline only (site.css)
+    if (w > 1000 && (window.devicePixelRatio || 1) <= 1.1) w = 1000;  // shown up to 812px wide
     var attrs = '" alt="" decoding="async" data-news-img data-i="' + idx + '" data-w="' + w + '"';
     if (it.image) return '<img class="' + cls + '" src="' + esc(it.image) + attrs + ' data-kind="pub" referrerpolicy="no-referrer">';
     if (it.stock) return '<img class="' + cls + '" src="' + stockUrl(it.stock, w) + attrs + ' data-kind="stock">';
@@ -878,7 +944,7 @@
       return { title: a.textContent.trim(), link: a.href, tag: a.getAttribute('data-tag'), source: a.getAttribute('data-source'), date: '' };
     });
     giveStock(items);
-    var cur = 0, timer = null, paused = false, onScreen = false, dwell = 7000;
+    var cur = 0, timer = null, paused = false, onScreen = false, dwell = 7000, undrifted = null;
     var DWELL = 7000;
     var phone = window.matchMedia('(max-width: 640px)');
     var liveTag = $('[data-news-live]', band);
@@ -936,7 +1002,9 @@
           img.replaceWith(holder.firstChild);
         });
       });
-      drift(card);
+      // the headline's width is read once the banner is on screen, not during start-up
+      undrifted = onScreen ? null : card;
+      if (onScreen) drift(card);
       restart();
     }
     /* Phones show the story as one line (site.css). A headline wider than its space
@@ -994,7 +1062,11 @@
 
     // Only rotate while the banner is on screen
     if ('IntersectionObserver' in window) {
-      new IntersectionObserver(function (en) { onScreen = en[0].isIntersecting; restart(); }, { threshold: 0.3 }).observe(band);
+      new IntersectionObserver(function (en) {
+        onScreen = en[0].isIntersecting;
+        if (onScreen && undrifted) { drift(undrifted); undrifted = null; }
+        restart();
+      }, { threshold: 0.3 }).observe(band);
     } else onScreen = true;
 
     paint(0);
@@ -1040,14 +1112,22 @@
     var fine = window.matchMedia('(pointer: fine)').matches && !reduceMotion;
     tiles.forEach(function (t) {
       if (fine) {
+        var at = null;   // a mouse can report several moves per frame: only the last one is drawn
         t.addEventListener('pointermove', function (e) {
+          if (!at) requestAnimationFrame(tilt);
+          at = e;
+        });
+        var tilt = function () {
+          var e = at;
+          at = null;
+          if (!e || !t.matches(':hover')) return;
           var r = t.getBoundingClientRect();
           var px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
           t.style.setProperty('--x', (px * 100).toFixed(1) + '%');
           t.style.setProperty('--y', (py * 100).toFixed(1) + '%');
           t.style.setProperty('--rx', ((0.5 - py) * 7).toFixed(2) + 'deg');
           t.style.setProperty('--ry', ((px - 0.5) * 9).toFixed(2) + 'deg');
-        });
+        };
         t.addEventListener('pointerleave', function () {
           t.style.setProperty('--rx', '0deg');
           t.style.setProperty('--ry', '0deg');
@@ -1172,10 +1252,12 @@
       var ink = $('.tabs__ink', list);
       function moveInk(t) {
         if (!ink || !t) return;
-        ink.style.width = t.offsetWidth + 'px';
-        ink.style.transform = 'translateX(' + t.offsetLeft + 'px)';
-        ink.style.top = t.offsetTop + 'px';
-        ink.style.height = t.offsetHeight + 'px';
+        // read all four, then write: a read after a write lays the page out again
+        var w = t.offsetWidth, x = t.offsetLeft, y = t.offsetTop, h = t.offsetHeight;
+        ink.style.width = w + 'px';
+        ink.style.transform = 'translateX(' + x + 'px)';
+        ink.style.top = y + 'px';
+        ink.style.height = h + 'px';
         ink.style.bottom = 'auto';
       }
       function select(t, focus) {
@@ -1205,14 +1287,21 @@
         });
       });
       var cur = tabs.filter(function (t) { return t.getAttribute('aria-selected') === 'true'; })[0] || tabs[0];
-      moveInk(cur);
       var onSize = function () {
         moveInk(tabs.filter(function (t) { return t.getAttribute('aria-selected') === 'true'; })[0]);
       };
       window.addEventListener('resize', onSize);
       // the bar also changes size without a window resize (fonts, layout changes)
-      if ('ResizeObserver' in window) new ResizeObserver(onSize).observe(list);
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { moveInk(cur); });
+      // Its first call, once the bar is really laid out, places the ink; measuring here
+      // forced a layout of a section that is not even near the screen yet.
+      if ('ResizeObserver' in window) {
+        var ro = new ResizeObserver(onSize);
+        ro.observe(list);
+        tabs.forEach(function (t) { ro.observe(t); });   // a late font changes a label's width, not the bar's
+      } else {
+        moveInk(cur);
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(onSize);
+      }
     });
   }
 
@@ -1274,7 +1363,9 @@
       step.setAttribute('aria-labelledby', tabs[i].id);
       step.setAttribute('tabindex', '0');
     });
-    $('[data-hw-steps]', box).removeAttribute('role');
+    var stepList = $('[data-hw-steps]', box);
+    stepList.setAttribute('role', 'presentation');   // its items are tab panels now, not list items
+    stepList.removeAttribute('aria-label');
     navwrap.hidden = false;
     pager.hidden = false;
     section.classList.add('is-tabs');
@@ -1291,6 +1382,7 @@
       i = clamp(i, 0, last);
       opts = opts || {};
       if (i === current) return;
+      var first = current < 0;
       current = i;
       tabs.forEach(function (tab, k) {
         var on = k === i;
@@ -1309,7 +1401,7 @@
         var h = $('.hw-step__h', steps[i]);
         status.textContent = 'Step ' + (i + 1) + ' of ' + steps.length + ': ' + (h ? h.textContent : '');
       }
-      reveal(tabs[i]);
+      if (!first) reveal(tabs[i]);
       if (opts.track) track('how_step', { step: i + 1, via: opts.track });
     }
 
@@ -1384,14 +1476,17 @@
     var svg = $('.route__svg', route);
     var mobile = window.matchMedia('(max-width: 900px)');
     var current = 0, curLen = null, lens = [], anim = null;
+    var near = !('IntersectionObserver' in window), measureRoute = null;
 
     // Line draws itself as the section scrolls through.
     if (reduceMotion) {
       route.style.setProperty('--rp', 1);
       stops.forEach(function (s) { s.classList.add('is-lit'); });
     } else {
-      var rTop = 0, rH = 1, lastRp = -1;
-      onMeasure(function () { rTop = pageTop(route); rH = route.offsetHeight || 1; });
+      var rTop = Infinity, rH = 1, lastRp = -1;
+      // inside a section the browser is skipping, a position would force it to be laid out
+      measureRoute = function () { if (near) { rTop = pageTop(route); rH = route.offsetHeight || 1; } };
+      onMeasure(measureRoute);
       onScrollFrame(function (y, vh) {
         var top = rTop - y;
         if (top > vh || top + rH < 0) return;
@@ -1406,15 +1501,29 @@
     // Path length at each stop: the point on the curve closest to the dot's centre.
     // The curve lives in fixed SVG units, so it is sampled once into a table
     // (getPointAtLength is slow: re-walking it per stop cost over a second).
-    var SAMPLES = 400, sampleX = null, total = 0;
-    function sample() {
-      total = path.getTotalLength();
-      sampleX = new Float32Array(SAMPLES + 1);
-      for (var k = 0; k <= SAMPLES; k++) sampleX[k] = path.getPointAtLength(total * k / SAMPLES).x;
+    // The table is filled a few points at a time while the browser is idle, from
+    // a copy of the curve outside the page: all at once, on the page's own curve,
+    // it held up a scroll by over 100 ms.
+    var SAMPLES = 400, sampleX = null, sampled = 0, total = 0, curve = null;
+    function sample(n) {   // up to n more points; true once the table is full
+      if (!sampleX) {
+        curve = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        curve.setAttribute('d', path.getAttribute('d'));
+        try { total = curve.getTotalLength(); } catch (e) { total = 0; }
+        if (!total) { curve = path; total = path.getTotalLength(); }   // a browser that needs it in the page
+        sampleX = new Float32Array(SAMPLES + 1);
+      }
+      for (; sampled <= SAMPLES && n > 0; sampled++, n--) sampleX[sampled] = curve.getPointAtLength(total * sampled / SAMPLES).x;
+      return sampled > SAMPLES;
     }
+    function sampleSoon() {
+      if (!path || !path.getTotalLength || mobile.matches) return;   // the pin is for wider screens
+      idle(function () { if (!sample(40)) sampleSoon(); });
+    }
+    afterFirstPaint(sampleSoon);
     function measure() {
       if (!path || !path.getTotalLength) return;
-      if (!sampleX) sample();
+      sample(Infinity);
       var w = svg.getBoundingClientRect().width || 1;
       var base = route.getBoundingClientRect().left;
       lens = stops.map(function (s) {
@@ -1475,7 +1584,7 @@
     function placeDetail(i) {
       if (mobile.matches && !phone.matches) { if (stops[i].nextElementSibling !== detail) stops[i].after(detail); }
       else if (route.nextElementSibling !== detail) route.after(detail);
-      if (!mobile.matches || phone.matches) {
+      if (near && (!mobile.matches || phone.matches)) {
         var d = $('.stop__dot', stops[i]).getBoundingClientRect(), box = detail.getBoundingClientRect();
         detail.style.setProperty('--arrow', (d.left + d.width / 2 - box.left - 10) + 'px');
       }
@@ -1503,16 +1612,19 @@
     // triggers fire together (load, fonts, resize, observer), it runs once a frame.
     // Nothing is measured until the section comes near the viewport: sampling
     // the curve is a few hundred SVG queries that need not delay the page load.
-    var anchorQueued = false, near = !('IntersectionObserver' in window);
+    var anchorQueued = false;
     if (!near) {
       new IntersectionObserver(function (en, obs) {
         if (!en[0].isIntersecting) return;
-        near = true; obs.disconnect(); anchor();
+        near = true; obs.disconnect();
+        if (measureRoute) measureRoute();   // observers run after layout, so this read is free
+        anchor();
       }, { rootMargin: '1200px 0px' }).observe(route);
     }
     function anchorNow() {
       anchorQueued = false;
-      if (mobile.matches || !near) return;
+      if (!near) return;
+      if (mobile.matches) { placeDetail(current); return; }   // also after a turn between phone and tablet width
       measure();
       if (lens.length) placeAt(lens[current]);
       placeDetail(current);
@@ -1810,10 +1922,12 @@
     return { iso: iso, code: ISO3[iso] || 'IND', name: name };
   }
 
-  var ORIGIN = detectOrigin();
+  var ORIGIN = null;
+  function origin() { return ORIGIN || (ORIGIN = detectOrigin()); }   // the first time-zone lookup is slow: not before the first paint
   function applyOrigin() {
-    $$('[data-origin-code]').forEach(function (el) { el.textContent = ORIGIN.code; });
-    $$('[data-origin-name]').forEach(function (el) { el.textContent = ORIGIN.iso === 'IE' ? 'Already in Ireland' : 'From ' + ORIGIN.name; });
+    var from = origin();
+    $$('[data-origin-code]').forEach(function (el) { el.textContent = from.code; });
+    $$('[data-origin-name]').forEach(function (el) { el.textContent = from.iso === 'IE' ? 'Already in Ireland' : 'From ' + from.name; });
   }
 
   /* ------------------------------------------------------------------ *
@@ -2394,12 +2508,16 @@
     return '<img class="cc__flag" src="https://flagcdn.com/w40/' + iso + '.png" srcset="https://flagcdn.com/w80/' + iso + '.png 2x" width="22" height="16" alt="" loading="lazy">';
   }
   function initCountryPicker(sel) {
-    var items = COUNTRY_CODES.map(function (c) {
+    function entry(c) {
       var name = ccName(c[1]).replace(/ \(.*/, '');
       if (c[0] === 'US/CA') name = 'United States / Canada';
       if (c[0] === 'RU/KZ') name = 'Russia / Kazakhstan';
       return { label: c[0], dial: c[1], name: name };
-    }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+    }
+    // Naming and sorting every country took half of the page's start-up time,
+    // so the list is made when the picker is first opened.
+    var items = null;
+    function all() { return items || (items = COUNTRY_CODES.map(entry).sort(function (a, b) { return a.name.localeCompare(b.name); })); }
     var uid = 'cc' + Math.random().toString(36).slice(2, 8);
     var wrap = document.createElement('div');
     wrap.className = 'cc';
@@ -2413,13 +2531,18 @@
     var btn = $('.cc__btn', wrap), panel = $('.cc__panel', wrap), search = $('.cc__search', wrap), list = $('.cc__list', wrap);
     // Lives on <body> so no transformed or filtered ancestor can trap or clip it.
     document.body.appendChild(panel);
-    var active = 0, shown = items;
+    var active = 0, shown = [];
 
-    function current() { var o = sel.options[sel.selectedIndex]; return items.filter(function (i) { return i.dial === sel.value && (!o || o.textContent.indexOf(i.label) === 0); })[0] || items[0]; }
+    function current() {
+      var o = sel.options[sel.selectedIndex];
+      var c = COUNTRY_CODES.filter(function (x) { return x[1] === sel.value && (!o || o.textContent.indexOf(x[0]) === 0); })[0];
+      if (!c) return all()[0];
+      return items ? items.filter(function (i) { return i.label === c[0]; })[0] : entry(c);
+    }
     function paintBtn() { var c = current(); btn.innerHTML = flagImg(c.label) + '<span>' + c.dial + '</span><svg aria-hidden="true"><use href="#i-chev-r"/></svg>'; btn.setAttribute('aria-label', 'Country code: ' + c.name + ' ' + c.dial); }
     function render() {
       var q = search.value.trim().toLowerCase().replace(/^\+/, '');
-      shown = items.filter(function (i) { return !q || i.name.toLowerCase().indexOf(q) > -1 || i.dial.slice(1).indexOf(q) === 0 || i.label.toLowerCase() === q; });
+      shown = all().filter(function (i) { return !q || i.name.toLowerCase().indexOf(q) > -1 || i.dial.slice(1).indexOf(q) === 0 || i.label.toLowerCase() === q; });
       var cur = current();
       list.innerHTML = shown.map(function (i, k) {
         return '<li role="option" id="' + uid + '-' + k + '" data-k="' + k + '" aria-selected="' + (i === cur) + '" class="' + (k === active ? 'is-active' : '') + '">' +
@@ -2438,7 +2561,7 @@
     function open() {
       panel.hidden = false; btn.setAttribute('aria-expanded', 'true'); wrap.classList.add('is-open');
       place();
-      search.value = ''; active = Math.max(0, items.indexOf(current())); render();
+      search.value = ''; active = Math.max(0, all().indexOf(current())); render();
       place();
       setTimeout(function () { search.focus({ preventScroll: true }); var a = $('.is-active', list); if (a) list.scrollTop = a.offsetTop - list.clientHeight / 2; }, 20);
     }
@@ -2470,7 +2593,7 @@
   function initForms() {
     $$('[data-cc]').forEach(function (sel) {
       sel.innerHTML = COUNTRY_CODES.map(function (c) {
-        var want = CC_LABEL[ORIGIN.iso] || ORIGIN.iso;
+        var want = CC_LABEL[origin().iso] || origin().iso;
         var hasWant = COUNTRY_CODES.some(function (x) { return x[0] === want; });
         var on = hasWant ? c[0] === want : c[1] === '+91';
         return '<option value="' + c[1] + '"' + (on ? ' selected' : '') + '>' + c[0] + ' (' + c[1] + ')</option>';
@@ -2736,7 +2859,7 @@
     vv.addEventListener('scroll', queue);
     window.addEventListener('scroll', queue, { passive: true });
     window.addEventListener('resize', queue);
-    pin();
+    queue();
   }
 
   function initChat() {
@@ -3614,40 +3737,34 @@
   /* ------------------------------------------------------------------ *
    * Boot
    * ------------------------------------------------------------------ */
+  // What the first screen needs runs now. Everything else belongs to sections
+  // further down: each part starts in a task of its own right after, so the
+  // browser can paint and answer taps in between instead of waiting for all of it.
   window.TC_READY = true;
-  initCtaCarry();
-  initReveal();
-  initDrawer();
-  initScrollLinks();
-  initHeaderScroll();
-  initProgress();
-  initHero();
-  loadHeroFx();
-  initLazyRender();
-  initMagnetic();
-  initPanels();
-  initOffscreen();
-  initNews();
-  initServices();
-  initBoard();
-  initTabs();
-  initRoute();
-  initHowStepper();
-  initFaq();
-  initStoryPause();
-  initFaqTopics();
-  initFaqMore();
-  applyOrigin();
-  initForms();
-  initCheckin();
-  initShortlistFab();
-  initChat();
-  initDockPin();
-  initDirectory();
-  initScrollEngine();
+  [initCtaCarry, initReveal, initDrawer, initScrollLinks, initHeaderScroll, initProgress, initHero, initPanelPhotos, loadHeroFx,
+    initLazyRender, initMagnetic, initOffscreen, initScrollEngine].forEach(function (start) { start(); });
+  var later = [applyOrigin, initShortlistFab, initChat, initDockPin, initPanels, initNews, initServices, initBoard, initTabs,
+    initRoute, initHowStepper, initFaq, initStoryPause, initFaqTopics, initFaqMore, initForms, initCheckin, initDirectory];
+  function startRest() { while (later.length) later.shift()(); }
+  function startNext() {
+    if (!later.length) return;
+    later.shift()();
+    nextTask(startNext);
+  }
+  function nextTask(fn) {
+    if (window.scheduler && scheduler.postTask) scheduler.postTask(fn, { priority: 'user-visible' });
+    else setTimeout(fn, 0);
+  }
+  if (isHome()) {
+    // someone quicker than that: finish first, then let the tap or key through
+    ['pointerdown', 'touchstart', 'keydown', 'click', 'focusin'].forEach(function (type) {
+      window.addEventListener(type, startRest, { capture: true, once: true, passive: true });
+    });
+    nextTask(startNext);
+  } else startRest();   // the directory's first screen is built by these
 
   if (window.location.hash.length > 1) {
     var id = decodeURIComponent(window.location.hash.slice(1));
-    setTimeout(function () { var t = document.getElementById(id); if (t) { settleLayout(); t.scrollIntoView({ block: 'start' }); } }, 350);
+    setTimeout(function () { startRest(); var t = document.getElementById(id); if (t) { settleLayout(); t.scrollIntoView({ block: 'start' }); } }, 350);
   }
 })();

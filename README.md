@@ -172,20 +172,42 @@ CPU slowdown on throttled 4G. Keep these when editing, or the jank comes back:
 - **Scroll handlers never read layout.** `main.js` splits scroll work into `onMeasure` (reads page
   offsets, run only on resize, load, fonts, and page-height changes) and `onScrollFrame` (compares
   `scrollY` with the cached numbers and writes only when a value changes). Never call
-  `getBoundingClientRect`/`offsetHeight` inside an `onScrollFrame`.
+  `getBoundingClientRect`/`offsetHeight` inside an `onScrollFrame`. `onMeasure` runs inside a
+  `ResizeObserver`, straight after the browser's own layout, so its reads are free: it must only read.
+- **The first paint comes before `main.js`.** On the two home pages it is not a `<script defer>` but a
+  `<link rel="preload" as="script" data-run-after-paint>`: it downloads just as early and `boot.js` starts
+  it once the page is on the screen. As a deferred script it sometimes ran first, and the page stayed
+  blank until it had finished (about 90 instead of 94 in Lighthouse, from one run to the next).
+- **On phones the panel photos wait for the hero photo** (`initPanelPhotos`, `.panels.is-fed`). They sit
+  just below the first screen, so the browser fetched them early and `main.js` had to share the line with
+  them: on real slow 4G the page now answers taps after 2.6 s instead of 3.2 s.
+- **Start-up is staged.** At the bottom of `main.js`, what the first screen needs runs at once; the
+  `later` list runs one part per task so the page can paint and answer taps in between. The first tap,
+  key or focus finishes the list immediately. New sections go in `later`.
 - **Nothing scroll-driven writes to `:root`.** A custom property on the root restyles the whole page;
   the progress bar and rail fill set their own `transform`.
 - **Infinite animations use `transform`/`opacity` only**, and every section pauses its animations
-  while off screen (`.is-offscreen`). SVG stroke or `box-shadow` animations repaint every frame.
+  while off screen. A new animated element must be added to the `.is-offscreen` list in `site.css`
+  (a `*` there restyled up to 1,400 elements each time). SVG's own animations (`animateMotion`, the
+  planes over the booking section) ignore that rule, so `initOffscreen` pauses them. SVG stroke or
+  `box-shadow` animations repaint every frame: the one exception, the booking section's dashed
+  trails, sits in a layer of its own so that nothing else is repainted with it.
+- **No `filter: drop-shadow()` on large boxes.** The booking ticket's was blurred again on every frame.
+  `box-shadow` with twice the blur value looks the same on a rounded box and is drawn once.
 - **No `backdrop-filter` on things that move with the page** or sit over the live hero; phones also
   drop it from the fixed header, dock and filter bar.
 - **The hero canvas starts late and draws off the page's thread.** `main.js` fetches `hero-fx.js`
-  only after the first paint plus two quiet seconds: compiling its shaders keeps the GPU busy for a
-  moment, and doing that during the first frames held them back. The WebGL then runs in a Web Worker
+  only after the first paint plus two quiet seconds, with the hero on screen and no scrolling for
+  1.2 seconds: compiling its shaders keeps the GPU busy for a moment, and doing that during the first
+  frames or a scroll held them back. The WebGL then runs in a Web Worker
   (`OffscreenCanvas`); browsers without that draw on the page, with the shader compiled in parallel
   (`KHR_parallel_shader_compile`) and the masks built in small slices that yield to the browser. A
-  software-only GPU gets the still photo.
-- **The sections below the hero render lazily.** `site.css` gives them `content-visibility: auto`,
+  software-only GPU gets the still photo, and the canvas's own photo is not downloaded there.
+- **Upright phones download a tall slice of the hero photo** (the `<source>` in the hero's `<picture>`,
+  90 KB instead of 166 KB). The slice is cut around the CSS `object-position`, `62% 50%`: change the
+  photo or that position and the `rect=` numbers must change too.
+- **The sections below the hero render lazily** (not the university ticker, which phones show on the
+  first screen). `site.css` gives them `content-visibility: auto`,
   so the first paint lays out only the hero, and `initLazyRender` then draws each section once in
   idle time so the browser knows its true height. Any code that scrolls to a section must call
   `settleLayout()` first (`goToSection`, the hash on load, the FAQ deep link and plain `#` links
@@ -204,6 +226,27 @@ without a GPU (how PageSpeed Insights tests); mobile 98–100 and desktop 100 in
 In a brand-new browser profile on a machine with a real GPU, mobile varies between ~70 and ~97
 from run to run: Chrome compiles its GPU shaders from scratch there, which stalls the page's first
 second for any page.
+
+Re-tested on 24 December 2026 with Lighthouse 13.9, no GPU, on a calm four-core PC, the version before
+that day's changes and the one after taking turns:
+
+| | Before | After |
+|---|---|---|
+| Home, phone | 82, 86 | 94, 94, 94 |
+| Home, desktop | 99, 100 | 100 |
+| UAE home, phone | not run | 93, 94, 93, 93 |
+| UAE home, desktop | not run | 100, 100 |
+| Universities, phone / desktop | not run | 100 / 100 |
+
+Scrolling the whole home page at 2,400 px a second on the PC's integrated graphics (100 Hz screen), After
+averaged 74-76 fps at 1920x1080, 78-81 at 1440x900, 86-89 at 1024x768 and 94 at phone size, and 50-51 at
+phone size with the processor slowed four times. One early 1920x1080 run gave 51 (Before gave 47 beside
+it). Single frames of 40-90 ms still happen. Before was close behind: 70-76, 66-76, 73-86, 91-94, 47-48.
+
+Before trusting a low score, check the run's own length: about 7 to 12 seconds is normal, 15 or more means
+the browser was starved (the same page then scored 65-89). Largest paint (about 3.0 s on simulated slow 4G,
+set by the hero photo's size) and layout shift (0) barely move with load; blocking time does. Serving the
+hero photo from this site instead of Unsplash was tried and gained nothing.
 
 ## The institution dataset
 

@@ -41,7 +41,8 @@
     if (reduce || conn.saveData) return;
   }
 
-  // Same URLs as the fallback <img>'s srcset, so the browser reuses its download.
+  // Same URLs as the fallback <img>'s srcset, so the browser reuses its download (except on
+  // upright phones: their fallback is only a slice of the photo, and this needs all of it).
   var PHOTO = 'https://images.unsplash.com/photo-1591387091135-1bd5a83d27ab?auto=format&fit=crop&q=80&w=';
   var WIDTHS = [1280, 1920, 2560, 3400];
   var ASPECT = 6219 / 4147;
@@ -498,6 +499,7 @@
         wenv.dpr = m.dpr; wenv.coarse = m.coarse;
         try { wr = createRenderer(m.canvas, wenv); } catch (err) { wr = null; }
         if (!wr) { self.postMessage({ type: 'fail', here: !workerWebGL() }); self.close(); }
+        else self.postMessage({ type: 'gpu' });
         return;
       }
       if (!wr) return;
@@ -543,20 +545,18 @@
     if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true });
   }
 
+  // The photo is fetched only once there is a GPU to draw it with: without one
+  // it was up to 500 KB downloaded and decoded for a canvas that never appears.
   var img = new Image();
   img.crossOrigin = 'anonymous';
   img.decoding = 'async';
-  var photo = new Promise(function (resolve) {
-    img.onload = function () { whenIdle(function () { resolve(img); }); };
-  });
-  whenIdle(function () { img.src = PHOTO + width; });
-  // Decode off the main thread first, so handing it to the GPU is a quick copy.
+  // createImageBitmap decodes the photo itself. Calling img.decode() first only
+  // decoded it twice (measured at 2560px: 91 ms in all instead of 49).
   function decoded() {
-    return photo.then(function (im) {
-      if (!window.createImageBitmap) return im;
-      return (im.decode ? im.decode().catch(function () {}) : Promise.resolve())
-        .then(function () { return createImageBitmap(im); });
-    });
+    return new Promise(function (resolve) {
+      img.onload = function () { whenIdle(function () { resolve(img); }); };
+      whenIdle(function () { img.src = PHOTO + width; });
+    }).then(function (im) { return window.createImageBitmap ? createImageBitmap(im) : im; });
   }
 
   function newCanvas() {
@@ -618,7 +618,8 @@
     }
     worker.onmessage = function (e) {
       var m = e.data || {};
-      if (m.type === 'ready') {
+      if (m.type === 'gpu') sendPhoto();
+      else if (m.type === 'ready') {
         start(canvas, {
           play: function () { worker.postMessage({ type: 'play' }); },
           pause: function () { worker.postMessage({ type: 'pause' }); }
@@ -633,10 +634,12 @@
     worker.onerror = function () { end(true); };
     worker.postMessage({ type: 'init', canvas: off, w: hostW, h: hostH, dpr: dpr, coarse: coarse }, [off]);
     onHostSize = function () { if (!done) worker.postMessage({ type: 'size', w: hostW, h: hostH }); };
-    decoded().then(function (bmp) {
-      if (done) { if (bmp.close) bmp.close(); return; }
-      worker.postMessage({ type: 'photo', photo: bmp }, bmp.close ? [bmp] : []);
-    }).catch(function () { end(false); });
+    function sendPhoto() {
+      decoded().then(function (bmp) {
+        if (done) { if (bmp.close) bmp.close(); return; }
+        worker.postMessage({ type: 'photo', photo: bmp }, bmp.close ? [bmp] : []);
+      }).catch(function () { end(false); });
+    }
     // Inspection hook; in the worker the frame comes back as a promise.
     window.TC_heroFx = {
       snapshot: function (t) {
