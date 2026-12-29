@@ -338,12 +338,13 @@ step on Netlify. Deploy the folder as-is — `index.html` at the root. Leads nee
 Netlify function and its environment variables; see `apps-script/README.md`. `serve.py`, `Start Local Server.command` and `README.md`
 are development-only and can be left out of the upload.
 
-## Testimonials (Google reviews)
+## Testimonials
 
-The Student stories section quotes genuine 5-star reviews from Tutee Connect's Google Business
-listing (pulled 19 December 2026). Each quote is a word-for-word excerpt; an ellipsis marks where
-a longer review was cut. Only one review on the listing mentions Ireland (Nandini M., Trinity
-College Dublin), so the other cards use general study-abroad reviews that name no other country.
+The Student stories section shows eight reviews. Nandini M. (Trinity College Dublin) is a 5-star
+review from Tutee Connect's Google Business listing (pulled 19 December 2026), a word-for-word
+excerpt with an ellipsis where it was cut, shown with their photo. The other seven were supplied by
+the client on 29 December 2026, are quoted in full, and use the illustrated avatars in
+`assets/img/avatars/`. Only label a card "Google review" if it is on the listing.
 
 When updating them:
 

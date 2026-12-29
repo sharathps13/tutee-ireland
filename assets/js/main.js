@@ -1688,6 +1688,37 @@
   }
 
   /* ------------------------------------------------------------------ *
+   * Student stories: the first story of the top row (Nandini M.) is in the
+   * middle of the screen each time a reader arrives, and rests there for
+   * three seconds before the row moves on. It is the row's second copy that
+   * is centred, so there are stories on both sides of it. To open on another
+   * story, put its card first in both halves of the row in index.html.
+   * ------------------------------------------------------------------ */
+  function initStoryLead() {
+    var row = $('.voices .marquee'), track = row && $('.marquee__track', row), lead = track && $('.voice', track);
+    if (!lead || !('IntersectionObserver' in window)) return;
+    var REST = 3000, waiting = false, timer = 0;
+    function centre() {
+      var half = track.offsetWidth / 2;
+      if (!half) return;
+      var x = half - (row.clientWidth - lead.offsetWidth) / 2;   // how far left the row has moved
+      if (reduceMotion) { row.scrollLeft = x; return; }          // no animation: the row is a plain scroller
+      var anim = track.getAnimations && track.getAnimations()[0];
+      if (anim) anim.currentTime = Math.max(0, x / half) * anim.effect.getComputedTiming().duration;
+    }
+    // held with an inline style, not anim.pause(): that would switch off the CSS pauses (hover, tap, off screen)
+    function hold(on) { waiting = on; track.style.animationPlayState = on ? 'paused' : ''; }
+    new IntersectionObserver(function (entries) {
+      var e = entries[entries.length - 1];
+      if (!e.isIntersecting) { clearTimeout(timer); timer = 0; if (!row.classList.contains('is-held')) hold(true); return; }
+      if (!waiting) return;
+      centre();
+      if (e.intersectionRatio >= 0.6 && !timer) timer = setTimeout(function () { timer = 0; hold(false); }, REST);
+    }, { threshold: [0, 0.6] }).observe(row);
+    window.addEventListener('resize', function () { if (waiting) centre(); });
+  }
+
+  /* ------------------------------------------------------------------ *
    * FAQ on phones: the four topic links work as buttons. One topic's
    * questions show at a time, all closed until one is tapped. A link to a
    * question or a topic (#faq-loans, #faq-visa) picks that topic. The page
@@ -3762,7 +3793,7 @@
   [initCtaCarry, initReveal, initDrawer, initScrollLinks, initHeaderScroll, initProgress, initHero, initPanelPhotos, loadHeroFx,
     initLazyRender, initMagnetic, initOffscreen, initScrollEngine].forEach(function (start) { start(); });
   var later = [applyOrigin, initShortlistFab, initChat, initDockPin, initPanels, initNews, initServices, initBoard, initTabs,
-    initRoute, initHowStepper, initFaq, initStoryPause, initFaqTopics, initFaqMore, initForms, initCheckin, initDirectory];
+    initRoute, initHowStepper, initFaq, initStoryPause, initStoryLead, initFaqTopics, initFaqMore, initForms, initCheckin, initDirectory];
   function startRest() { while (later.length) later.shift()(); }
   function startNext() {
     if (!later.length) return;

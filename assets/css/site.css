@@ -905,6 +905,8 @@ p { margin: 0 0 1em; }
 /* illustrated reviewer avatars (_shared/avatars/build-avatars.py) */
 .voice__av { width: 70px; height: 70px; margin: -10px -2px -4px -7px; flex: none; }
 .voice__av img { display: block; width: 100%; height: 100%; }
+/* a real photo, sized and placed to match the disc in the illustrated avatars */
+.voice__av--photo img { box-sizing: border-box; width: 58px; height: 58px; margin: 11px 6px 1px; border-radius: 50%; border: 2px solid #52a851; object-fit: cover; box-shadow: 0 2px 0 2px rgba(11,27,43,.1); }
 .voice figcaption b { display: block; font-family: var(--f-display); color: var(--forest); }
 .voice figcaption span { font-size: .85rem; color: var(--muted); }
 @media (max-width: 640px) { .voice { width: 300px; padding: 22px; } }
