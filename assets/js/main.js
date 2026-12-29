@@ -940,8 +940,8 @@
     if (!band) return;
     var feature = $('[data-news-feature]', band), list = $('[data-news-list]', band);
     var status = $('[data-news-status]', band), count = $('[data-news-count]', band);
-    var items = $$('[data-news-fallback] a', band).map(function (a) {
-      return { title: a.textContent.trim(), link: a.href, tag: a.getAttribute('data-tag'), source: a.getAttribute('data-source'), date: '' };
+    var items = $$('[data-news-fallback] li', band).map(function (a) {
+      return { title: a.textContent.trim(), tag: a.getAttribute('data-tag'), source: a.getAttribute('data-source'), date: '' };
     });
     giveStock(items);
     var cur = 0, timer = null, paused = false, onScreen = false, dwell = 7000, undrifted = null;
@@ -953,23 +953,23 @@
 
     function paint(dir) {
       var it = items[cur];
-      var card = document.createElement('a');
+      // the headline names its publisher but links nowhere: visitors stay on this page (owner, December 2026)
+      var card = document.createElement('div');
       card.className = 'newsban__card' + (dir ? ' is-in' + (dir < 0 ? ' is-back' : '') : '');
-      card.href = it.link; card.target = '_blank'; card.rel = 'noopener';
       card.setAttribute('data-tag', it.tag || '');
       card.innerHTML =
         newsPicture(it, cur, 'newsban__pic', 1600) +
         '<span class="newsban__body">' +
           '<span class="newsban__tag">' + esc(it.tag) + '</span>' +
           '<span class="newsban__title">' + esc(it.title) + '</span>' +
-          '<span class="newsban__meta">' + meta(it) + '<span class="newsban__read">Read story' + icon('i-arrow') + '</span></span>' +
+          '<span class="newsban__meta">' + meta(it) + '</span>' +
         '</span>' +
         '<span class="newsban__bar" aria-hidden="true"><i></i></span>';
       var old = $$('.newsban__card', feature);
       feature.appendChild(card);
       old.forEach(function (o) {
         o.classList.add('is-out');
-        o.setAttribute('aria-hidden', 'true'); o.tabIndex = -1;
+        o.setAttribute('aria-hidden', 'true');
         setTimeout(function () { o.remove(); }, 700);
       });
       if (count) count.textContent = (cur + 1) + ' / ' + items.length;
@@ -1047,18 +1047,16 @@
     phone.addEventListener('change', function () { paint(0); });
 
     // Swipe on the featured story (phones); a finger resting on it holds it still
-    var sx = null, sy = 0, swiped = false;
-    feature.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; swiped = false; pause(true); }, { passive: true });
+    var sx = null, sy = 0;
+    feature.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; pause(true); }, { passive: true });
     feature.addEventListener('touchcancel', function () { sx = null; pause(false); }, { passive: true });
     feature.addEventListener('touchend', function (e) {
       if (sx === null) return;
       var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
       sx = null;
       pause(false);
-      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) { swiped = true; go(cur + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); }
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) { go(cur + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); }
     }, { passive: true });
-    // A swipe must not also open the story
-    feature.addEventListener('click', function (e) { if (swiped) { e.preventDefault(); swiped = false; } }, true);
 
     // Only rotate while the banner is on screen
     if ('IntersectionObserver' in window) {
@@ -1084,7 +1082,7 @@
         if (liveTag) liveTag.textContent = 'Live';
         paint(0);
       })
-      .catch(function () { /* keep the built-in links */ });
+      .catch(function () { /* keep the built-in items */ });
   }
 
   /* ------------------------------------------------------------------ *
@@ -2552,18 +2550,34 @@
     }
     // The panel is positioned against the viewport so cards with rounded,
     // clipped corners (the boarding pass, the modal) never cut it off.
+    // Only the part of the screen that can be seen counts: an open phone keyboard
+    // covers the bottom of the page without making window.innerHeight smaller.
     function place() {
-      var r = btn.getBoundingClientRect(), h = Math.min(330, window.innerHeight - 24);
-      var below = window.innerHeight - r.bottom - 12;
-      panel.style.left = Math.max(12, Math.min(r.left, window.innerWidth - 312)) + 'px';
-      panel.style.top = (below >= h || below > r.top ? r.bottom + 6 : Math.max(12, r.top - 6 - panel.offsetHeight)) + 'px';
+      var vv = window.visualViewport, r = btn.getBoundingClientRect();
+      var top = (vv ? vv.offsetTop : 0) + 12, bottom = (vv ? vv.offsetTop + vv.height : window.innerHeight) - 12;
+      var chrome = panel.offsetHeight - list.offsetHeight, full = chrome + 252;
+      var below = bottom - r.bottom - 6, above = r.top - 6 - top;
+      var under = below >= full || below >= above, room = under ? below : above;
+      // Too little room on either side (keyboard up): use the visible area, over the button if need be.
+      var tight = room < Math.min(full, 220);
+      list.style.maxHeight = Math.max(80, Math.min(252, (tight ? bottom - top : room) - chrome)) + 'px';
+      var h = panel.offsetHeight, y = under ? r.bottom + 6 : r.top - 6 - h;
+      panel.style.left = Math.max(12, Math.min(r.left, document.documentElement.clientWidth - panel.offsetWidth - 12)) + 'px';
+      panel.style.top = Math.max(top, Math.min(y, bottom - h)) + 'px';
     }
-    function open() {
+    // Follow the button; once it has scrolled out of sight, close (unless the visitor is typing a search).
+    function follow() {
+      if (panel.hidden) return;
+      var r = btn.getBoundingClientRect();
+      if (document.activeElement !== search && (r.bottom < 0 || r.top > window.innerHeight)) close();
+      else place();
+    }
+    function open(typing) {
       panel.hidden = false; btn.setAttribute('aria-expanded', 'true'); wrap.classList.add('is-open');
-      place();
       search.value = ''; active = Math.max(0, all().indexOf(current())); render();
       place();
-      setTimeout(function () { search.focus({ preventScroll: true }); var a = $('.is-active', list); if (a) list.scrollTop = a.offsetTop - list.clientHeight / 2; }, 20);
+      // On a touch screen the search box waits for a tap, so the keyboard doesn't cover the list.
+      setTimeout(function () { (typing ? search : list).focus({ preventScroll: true }); var a = $('.is-active', list); if (a) list.scrollTop = a.offsetTop - (list.clientHeight - a.offsetHeight) / 2; }, 20);
     }
     function close(focusBtn) { panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); wrap.classList.remove('is-open'); if (focusBtn) btn.focus(); }
     function choose(i) {
@@ -2572,8 +2586,11 @@
       paintBtn(); close(true);
       sel.dispatchEvent(new Event('change', { bubbles: true }));
     }
-    btn.addEventListener('click', function () { panel.hidden ? open() : close(); });
-    search.addEventListener('input', function () { active = 0; render(); });
+    btn.addEventListener('click', function (e) {
+      // detail is 0 when a key, not a tap, pressed the button
+      if (panel.hidden) open(e.detail === 0 || !window.matchMedia('(pointer: coarse)').matches); else close();
+    });
+    search.addEventListener('input', function () { active = 0; render(); place(); });
     search.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowDown') { e.preventDefault(); active = Math.min(shown.length - 1, active + 1); render(); var a = $('.is-active', list); if (a) list.scrollTop = Math.max(0, a.offsetTop - list.clientHeight + a.offsetHeight); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); active = Math.max(0, active - 1); render(); var b = $('.is-active', list); if (b && b.offsetTop < list.scrollTop) list.scrollTop = b.offsetTop; }
@@ -2582,8 +2599,9 @@
     });
     list.addEventListener('click', function (e) { var li = e.target.closest('li[data-k]'); if (li) choose(shown[+li.getAttribute('data-k')]); });
     document.addEventListener('click', function (e) { if (!wrap.contains(e.target) && !panel.contains(e.target)) close(); });
-    window.addEventListener('scroll', function () { if (!panel.hidden) place(); }, { passive: true });
-    window.addEventListener('resize', function () { if (!panel.hidden) place(); });
+    window.addEventListener('scroll', follow, { passive: true });
+    window.addEventListener('resize', follow);
+    if (window.visualViewport) ['resize', 'scroll'].forEach(function (t) { window.visualViewport.addEventListener(t, follow); });
     var form = sel.closest('form');
     if (form) form.addEventListener('reset', function () { setTimeout(function () { paintBtn(); showHint(sel); }, 0); });
     sel.addEventListener('change', paintBtn);

@@ -35,12 +35,12 @@
 
   // Netlify serves /universities and /ae without ".html". A page opened as a file, or through a basic local
   // server, has no such addresses, so there (and only there) links go to the files themselves.
-  var FILES = { '/': './index.html', '/ae': './ae.html', '/universities': './universities.html' };
+  var FILES = { '/': './index.html', './': './index.html', '/ae': './ae.html', '/universities': './universities.html' };
   var onDisk = !/^https?:$/.test(location.protocol) ||
     /^(localhost|\[::1\]|127\.\d+\.\d+\.\d+|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(location.hostname);
   function path(p) { return onDisk && FILES[p] ? FILES[p] : p; }
   function localLinks() {
-    [].slice.call(document.querySelectorAll('a[href^="/"]')).forEach(function (a) {
+    [].slice.call(document.querySelectorAll('a[href^="/"], a[href="./"], a[href^="./#"]')).forEach(function (a) {
       var m = /^([^#]*)(#.*)?$/.exec(a.getAttribute('href'));
       if (FILES[m[1]]) a.setAttribute('href', FILES[m[1]] + (m[2] || ''));
     });
