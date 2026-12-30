@@ -1,11 +1,11 @@
 /* ==========================================================================
    Tutee Connect — Ireland: which region a page speaks to.
-   "in" is the India page (/), which is also what the rest of the world sees.
-   "ae" is the UAE page (/ae). _redirects sends visitors in the UAE from / to
-   /ae; nobody is redirected away from /ae.
+   "in" is the India page (/in), which is also what the rest of the world sees.
+   "ae" is the UAE page (/uae). _redirects sends visitors from / to one of the
+   two by country; nobody is redirected away from /in or /uae.
 
    Runs in <head>, before first paint, on every page:
-   - index.html and ae.html carry their region in <html data-region>.
+   - ireland-india.html and ireland-uae.html (made from index.html) carry their region in <html data-region>.
    - universities.html and 404.html are shared (<html data-region-auto>): the
      region is the one named in the link that opened them (?region=in|ae, added
      to the home page's directory links by main.js), else the home page this
@@ -15,7 +15,7 @@
      home page the links go to.
    - The "See our UAE page" / "See our India page" links remember the choice in
      a cookie, tc_uae or tc_india, which _redirects reads before the country.
-     Opening /ae directly (an ad link) sets no cookie, so it does not change
+     Opening /uae directly (an ad link) sets no cookie, so it does not change
      what "/" shows; it is only remembered as the page seen last.
    ========================================================================== */
 (function () {
@@ -50,9 +50,9 @@
     document.cookie = (region === 'ae' ? 'tc_india' : 'tc_uae') + '=; max-age=0' + end;
   }
 
-  // Netlify serves /universities and /ae without ".html". A page opened as a file, or through a basic local
+  // Netlify serves /universities, /in and /uae without ".html". A page opened as a file, or through a basic local
   // server, has no such addresses, so there (and only there) links go to the files themselves.
-  var FILES = { '/': './index.html', './': './index.html', '/ae': './ae.html', '/universities': './universities.html' };
+  var FILES = { '/': './index.html', './': './index.html', '/in': './ireland-india.html', '/uae': './ireland-uae.html', '/universities': './universities.html' };
   var onDisk = !/^https?:$/.test(location.protocol) ||
     /^(localhost|\[::1\]|127\.\d+\.\d+\.\d+|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(location.hostname);
   function path(p) { return onDisk && FILES[p] ? FILES[p] : p; }
@@ -64,12 +64,12 @@
   }
 
   function get() { return root.getAttribute('data-region') === 'ae' ? 'ae' : 'in'; }
-  function home() { return path(get() === 'ae' ? '/ae' : '/'); }
+  function home() { return path(get() === 'ae' ? '/uae' : '/in'); }
 
   // Shared pages: links to the home page go to the visitor's own one.
   function pointLinks() {
     [].slice.call(document.querySelectorAll('a[href^="/"]:not([data-set-region]), a[href^="./"]:not([data-set-region])')).forEach(function (a) {
-      var m = /^(?:\/(?:ae)?|\.\/(?:index|ae)\.html)(#.*)?$/.exec(a.getAttribute('href'));
+      var m = /^(?:\/(?:in|uae)?|\.\/(?:index|ireland-india|ireland-uae)\.html)(#.*)?$/.exec(a.getAttribute('href'));
       if (m) a.setAttribute('href', home() + (m[1] || ''));
     });
     // and the WhatsApp button to the visitor's own office (the footer has a row for each)

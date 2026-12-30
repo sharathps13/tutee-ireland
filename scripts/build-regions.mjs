@@ -1,8 +1,9 @@
 /**
- * Writes the UAE page, ae.html (served at /ae), from the India page, index.html.
+ * Writes the two pages visitors get from index.html: ireland-india.html (/in: India and every other
+ * country, the same words as index.html) and ireland-uae.html (/uae).
  *
- *   node scripts/build-regions.mjs            write ae.html
- *   node scripts/build-regions.mjs --check    only say whether ae.html is up to date (exit code 1 if not)
+ *   node scripts/build-regions.mjs            write both pages
+ *   node scripts/build-regions.mjs --check    only say whether they are up to date (exit code 1 if not)
  *
  * index.html stays the one page to edit. Everything the UAE page says
  * differently is in the list below: find -> replace. Each "find" must appear
@@ -48,6 +49,7 @@ function between(start, end, put, n = 1) {
 
 /* ---------------------------------------------------------------- the page */
 swap('<!DOCTYPE html>\n', '<!DOCTYPE html>\n<!-- Generated from index.html by scripts/build-regions.mjs: edit index.html or that script, not this file. -->\n');
+const india = page;   // the India page is index.html as it is, with that note
 swap('<html lang="en" class="no-js" data-region="in">', '<html lang="en" class="no-js" data-region="ae">');
 between('<title>', '</title>', TITLE);
 between('<meta property="og:title" content="', '">', TITLE);
@@ -55,16 +57,16 @@ between('<meta name="twitter:title" content="', '">', TITLE);
 between('<meta name="description" content="', '">', DESCRIPTION);
 between('<meta property="og:description" content="', '">', DESCRIPTION);
 between('<meta name="twitter:description" content="', '">', DESCRIPTION);
-swap(`<link rel="canonical" href="${SITE}/">`, `<link rel="canonical" href="${SITE}/ae">`);
-swap(`<meta property="og:url" content="${SITE}/">`, `<meta property="og:url" content="${SITE}/ae">`);
-swap(`"@id": "${SITE}/#faq"`, `"@id": "${SITE}/ae#faq"`);
+swap(`<link rel="canonical" href="${SITE}/in">`, `<link rel="canonical" href="${SITE}/uae">`);
+swap(`<meta property="og:url" content="${SITE}/in">`, `<meta property="og:url" content="${SITE}/uae">`);
+swap(`"@id": "${SITE}/in#faq"`, `"@id": "${SITE}/uae#faq"`);
 
 /* ---------------------------------------------------------------- links to the home page */
-swap('href="/#contact"', 'href="/ae#contact"', 2);                 // the shortlist button and the contact bar
-swap('class="header__logo" href="/"', 'class="header__logo" href="/ae"');
-swap('<a class="on" href="./"', '<a class="on" href="/ae"');
-swap('<p class="drawer__region"><img src="./assets/img/flags/ae.svg" alt="" width="22" height="22" loading="lazy">In the UAE? <a href="/ae" data-set-region="ae">See our UAE page</a></p>',
-  '<p class="drawer__region">Not in the UAE? <a href="/" data-set-region="in">See our India page</a></p>');
+swap('href="/in#contact"', 'href="/uae#contact"', 2);                 // the shortlist button and the contact bar
+swap('class="header__logo" href="/in"', 'class="header__logo" href="/uae"');
+swap('<a class="on" href="/in"', '<a class="on" href="/uae"');
+swap('<p class="drawer__region"><img src="./assets/img/flags/ae.svg" alt="" width="22" height="22" loading="lazy">In the UAE? <a href="/uae" data-set-region="ae">See our UAE page</a></p>',
+  '<p class="drawer__region">Not in the UAE? <a href="/in" data-set-region="in">See our India page</a></p>');
 
 /* ---------------------------------------------------------------- hero */
 swap('India desk · Free 1-on-1 consultation', 'Dubai desk · Free 1-on-1 consultation');
@@ -123,13 +125,15 @@ above('    <a class="dock__wa"', `    <a class="dock__bt" href="https://botim.me
 /* ---------------------------------------------------------------- nothing that belongs to the India page may be left */
 const body = page.slice(page.indexOf('<main'), page.indexOf('</main>'));
 const left = body.match(/Chennai|\bINR\b|\+91\b|India desk/g);
-if (left) throw new Error('ae.html would still say: ' + [...new Set(left)].join(', '));
+if (left) throw new Error('ireland-uae.html would still say: ' + [...new Set(left)].join(', '));
 
-const old = existsSync(join(ROOT, 'ae.html')) ? read('ae.html').replace(/\r\n/g, '\n') : '';
-if (process.argv.includes('--check')) {
-  if (old !== page) { console.error('ae.html is out of date: run node scripts/build-regions.mjs'); process.exit(1); }
-  console.log('ae.html is up to date');
-} else {
-  writeFileSync(join(ROOT, 'ae.html'), page);
-  console.log(old === page ? 'ae.html unchanged' : 'ae.html written');
+for (const [file, text] of [['ireland-india.html', india], ['ireland-uae.html', page]]) {
+  const same = existsSync(join(ROOT, file)) && read(file).replace(/\r\n/g, '\n') === text;
+  if (process.argv.includes('--check')) {
+    if (!same) process.exitCode = 1;
+    console.log(file + (same ? ' is up to date' : ' is out of date: run node scripts/build-regions.mjs'));
+  } else {
+    if (!same) writeFileSync(join(ROOT, file), text);
+    console.log(file + (same ? ' unchanged' : ' written'));
+  }
 }

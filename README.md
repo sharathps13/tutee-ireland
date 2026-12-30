@@ -40,7 +40,7 @@ On phones (up to 640px) the same page is "map first", the owner's pick of three 
 fills the top, then search, the towns as buttons, the count beside Filters, and one row per institution that
 opens on a tap. Its styles are the last block of `site.css`.
 
-Links use the live addresses (`/universities`, `/ae`). Opened as files or from a local server, `region.js` points
+Links use the live addresses (`/universities`, `/uae`). Opened as files or from a local server, `region.js` points
 them at the `.html` files instead, so the pages work without Netlify.
 
 **No monetary amounts appear anywhere** on the site, including the chatbot replies. Keep it that
@@ -50,16 +50,16 @@ way when editing copy.
 
 | Visitor | Page | Says |
 | --- | --- | --- |
-| India and the rest of the world | `/` (`index.html`) | Chennai office, +91 number, INR, partner lenders, study visa from India |
-| United Arab Emirates | `/ae` (`ae.html`) | Dubai office, +971 number, AED, the same partner lenders, study visa from the UAE |
+| India and the rest of the world | `/in` (`ireland-india.html`) | Chennai office, +91 number, INR, partner lenders, study visa from India |
+| United Arab Emirates | `/uae` (`ireland-uae.html`) | Dubai office, +971 number, AED, the same partner lenders, study visa from the UAE |
 
-- **`ae.html` is generated. Do not edit it.** Edit `index.html`, then run `node scripts/build-regions.mjs`.
+- **`ireland-india.html` and `ireland-uae.html` are generated. Do not edit them.** Edit `index.html`, then run `node scripts/build-regions.mjs`.
   Everything the UAE page says differently is a find-and-replace list in that script. If the India
   wording it looks for has changed, the script stops and names the line. `--check` tells you whether
-  `ae.html` is up to date. If you also run `scripts/build-static.mjs`, run it first.
+  `ireland-uae.html` is up to date. If you also run `scripts/build-static.mjs`, run it first.
 - **Who sees which page** is decided by `_redirects` (Netlify's country lookup): visitors in the UAE
-  who open `/` are sent to `/ae`. It is not in `netlify.toml` because that file is the same on every
-  country site. The local server does not read `_redirects`, so open `/ae` yourself when testing.
+  who open `/` are sent to `/uae`, everyone else to `/in`. The old address still works and goes to `/uae`. It is not in `netlify.toml` because that file is the same on every
+  country site. The local server does not read `_redirects`, so open `/uae` yourself when testing.
 - **Visitors can change it** with "See our UAE page" / "See our India page" in the footer and the phone
   menu. The choice is kept in a cookie (`tc_uae` or `tc_india`, 180 days) and wins over the country.
 - `universities.html` and `404.html` are one page for both. `assets/js/region.js` picks the region
@@ -72,6 +72,11 @@ way when editing copy.
 - WhatsApp goes to the Chennai number on the India page and the Dubai number (+971 50 208 8099) on the UAE page.
 - Leads say which office's page they came from: the form and the chat send `branch`, and the Lead Source
   column reads "Ireland Landing Page (Dubai)" or "(Chennai)". Both still go to the same inbox.
+
+## New tabs (30 December 2026)
+
+Every link to another page opens in a new tab, set by `assets/js/new-tab.js`; links within a page do not. A script that
+goes to another page calls `tcOpenPage(address)`. Links within the site use `rel="opener"` so campaign tags carry over.
 
 ## Dropdowns (30 December 2026)
 
@@ -92,7 +97,7 @@ All of it is in `assets/js/reach.js`.
 - **WhatsApp and Botim open with a message already written:** country, shortlisted universities, study level, course, start
   date, where they live, and the enquiry reference once the form is sent. Never the name, phone number or email address.
 - **Botim is for the UAE only.** `index.html` has none of it: `scripts/build-regions.mjs` adds the icon, contact link, footer row
-  and button to `ae.html`, and stops if Botim turns up in `index.html`. The directory and not-found pages serve both regions, so
+  and button to `ireland-uae.html`, and stops if Botim turns up in `index.html`. The directory and not-found pages serve both regions, so
   there `tc-footer.css` hides `[data-botim]` outside the UAE.
 - **Botim has no link that opens a chat with a number or carries a message** (checked 30 Dec 2026), so the button copies the
   message and a card shows our number, with a button that opens Botim.
@@ -156,7 +161,7 @@ apps-script/                    reference copy of that shared Apps Script and it
 ```
 
 The pages share the header, footer, chat and icon sprite by copy. If you change `index.html`, change
-`universities.html` (and the footer in `404.html`) too, then regenerate `ae.html`.
+`universities.html` (and the footer in `404.html`) too, then regenerate `ireland-uae.html`.
 
 Most photographs are hot-linked from Unsplash (`images.unsplash.com`) under the Unsplash License,
 which allows free commercial use with no attribution required; the list is in

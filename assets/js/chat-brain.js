@@ -29,10 +29,10 @@
 
   // The live site serves the directory at /universities (Netlify pretty URLs) as well as /universities.html.
   var HERE = /\/universities(\.html)?\/?$/.test(location.pathname) ? 'universities' : 'home';
-  // The India page (/) and the UAE page (/ae) say different things about offices and visas: from the
+  // The India page (/in) and the UAE page (/uae) say different things about offices and visas: from the
   // directory, the chat reads the visitor's own one (assets/js/region.js).
   var UAE = document.documentElement.getAttribute('data-region') === 'ae';
-  var OTHER_URL = HERE === 'home' ? './universities.html' : UAE ? './ae.html' : './index.html';
+  var OTHER_URL = HERE === 'home' ? './universities.html' : window.tcRegion ? window.tcRegion.home() : UAE ? '/uae' : '/in';
 
   /* ------------------------------------------------------------------ *
    * Text processing

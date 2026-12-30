@@ -14,7 +14,7 @@
   // India page or UAE page, and its address: see assets/js/region.js
   function inUae() { return root.getAttribute('data-region') === 'ae'; }
   function sitePath(p) { return window.tcRegion ? window.tcRegion.path(p) : p; }   // assets/js/region.js
-  function homePath() { return sitePath(inUae() ? '/ae' : '/'); }
+  function homePath() { return sitePath(inUae() ? '/uae' : '/in'); }
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -44,7 +44,10 @@
     }
     document.addEventListener('click', function (e) {
       var el = e.target.closest && e.target.closest('[data-cta], a[href$="#contact"]');
-      if (!el) return;
+      if (!el) {   // the form opens in a new tab, so this one still holds the last button: another link must not reuse it
+        if (e.target.closest && e.target.closest('a[href]')) try { sessionStorage.removeItem(KEY); } catch (err) { /* storage off */ }
+        return;
+      }
       var label = el.getAttribute('data-cta') || 'directory:' + String(el.textContent || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40);
       try { sessionStorage.setItem(KEY, label); } catch (err) { /* storage off */ }
     }, true);
@@ -126,12 +129,12 @@
   function goToSection(id) {
     if (id === 'top') {
       if (isHome()) window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
-      else window.location.href = homePath();
+      else window.tcOpenPage(homePath());
       return;
     }
     var t = document.getElementById(id);
     if (t) { settleLayout(); t.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' }); return; }
-    window.location.href = homePath() + '#' + id;
+    window.tcOpenPage(homePath() + '#' + id);   // a new tab (new-tab.js)
   }
 
   function initScrollLinks() {
@@ -3090,12 +3093,12 @@
       var onHome = isHome();
       if (sec.page === 'universities') {
         // The directory always opens in its own tab, so the home page (and a half-filled form) stays put.
-        if (onHome) { var w = window.open(directoryPath(), '_blank'); if (w) w.opener = null; else window.location.href = directoryPath(); }
+        if (onHome) window.tcOpenPage(directoryPath());
         else { close(); window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' }); }
         return;
       }
       if (onHome) { close(); setTimeout(function () { goToSection(sec.id || 'top'); }, 200); }
-      else window.location.href = homePath() + (sec.id ? '#' + sec.id : '');
+      else window.tcOpenPage(homePath() + (sec.id ? '#' + sec.id : ''));
     }
     function push(role, content, before, actions, restoring) {
       var me = role === 'user';
@@ -3789,7 +3792,7 @@
       });
       $('[data-cmp-book]', cmpBox).addEventListener('click', function () {
         us.forEach(function (u) { shortlist.add(u.name); });
-        window.location.href = homePath() + '#contact';
+        window.tcOpenPage(homePath() + '#contact');
       });
     }
     function openCompare() {
@@ -3925,7 +3928,7 @@
     }
     // Shortlist -> the free counselling boarding pass on the home page
     $$('[data-tray-apply]').forEach(function (b) {
-      b.addEventListener('click', function () { window.location.href = homePath() + '#contact'; });   // the shortlist is already saved
+      b.addEventListener('click', function () { window.tcOpenPage(homePath() + '#contact'); });   // the shortlist is already saved
     });
     $$('[data-modal-close]').forEach(function (b) { b.addEventListener('click', closeModal); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });

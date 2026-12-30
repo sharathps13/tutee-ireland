@@ -143,8 +143,7 @@ export function resolveCountry(destination, host) {
   return '';
 }
 
-/** Which office's page the lead came from: 'Dubai' (/ae), 'Chennai' (the home
- * page, which every other country sees) or '' when that is not known. The page
+/** Which office's page the lead came from: 'Dubai' (/uae), 'Chennai' (/in, which every other country sees) or '' when that is not known. The page
  * says so itself in `branch`, because the shared directory has one address for
  * both; otherwise its address decides. Always one of these fixed words, never
  * the submitted text. */
@@ -155,8 +154,8 @@ export function leadBranch(branch, page) {
   const m = /^[^/?#]+(\/[^?#]*)?/.exec(String(page ?? '').trim().replace(/^https?:\/\//i, ''));
   if (!m) return '';
   const path = (m[1] || '/').toLowerCase().replace(/(\.html)?\/?$/, '');
-  if (path === '/ae') return 'Dubai';
-  return path === '' || path === '/index' ? 'Chennai' : '';
+  if (path === '/uae' || path === '/ae' || path === '/ireland-uae') return 'Dubai';
+  return path === '/in' || path === '' || path === '/index' || path === '/ireland-india' ? 'Chennai' : '';
 }
 
 /** Accept JSON or urlencoded, and either a combined `phone` or the

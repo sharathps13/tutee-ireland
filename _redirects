@@ -1,11 +1,35 @@
-# Which home page a visitor gets. Netlify reads this file before netlify.toml and uses the first line that matches.
-# (It lives here, not in netlify.toml, because that file must stay identical across every country site.)
+# Which page each visitor gets (30 Dec 2026). Netlify reads this file before netlify.toml and uses the first
+# line that matches. A "!" makes the line win over a file of the same name.
 #
-#   India and the rest of the world: /      index.html
-#   United Arab Emirates:            /ae    ae.html
+#   India                 /in    ireland-india.html
+#   United Arab Emirates  /uae   ireland-uae.html
+#   Rest of the world     /in    ireland-india.html
 #
+# Only the bare address picks by country. /in and /uae never redirect, wherever the visitor is, so they are
+# safe in ads and shared links. Campaign tags (utm, gclid) are passed on.
+
 # A visitor's own choice comes first: the "See our UAE page" / "See our India page" links set one of these
-# cookies (assets/js/region.js). Without a choice, Netlify's country lookup decides. Nothing redirects away from /ae.
-/   /index.html   200!   Cookie=tc_india
-/   /ae           302!   Cookie=tc_uae
-/   /ae           302!   Country=ae
+# cookies (assets/js/region.js). Without a choice, Netlify's country lookup decides.
+/   /in    302!   Cookie=tc_india
+/   /uae   302!   Cookie=tc_uae
+/   /uae   302!   Country=ae
+/   /in    302!
+/index.html   /uae   302!   Country=ae
+/index.html   /in    302!
+
+/in    /ireland-india.html   200!
+/uae   /ireland-uae.html     200!
+
+# older and mistyped addresses
+/india              /in    301!
+/india/index.html   /in    301!
+/ae                 /uae   301!
+/ae.html            /uae   301!
+
+# /in/ and /uae/ (with a slash) make the browser look for the files one folder down
+/in/assets/*          /assets/:splat   301!
+/uae/assets/*         /assets/:splat   301!
+/in/universities      /universities    301!
+/uae/universities     /universities    301!
+/in/universities.html    /universities    301!
+/uae/universities.html   /universities    301!
