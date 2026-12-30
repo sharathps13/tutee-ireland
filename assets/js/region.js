@@ -7,12 +7,16 @@
    Runs in <head>, before first paint, on every page:
    - index.html and ae.html carry their region in <html data-region>.
    - universities.html and 404.html are shared (<html data-region-auto>): the
-     region is the visitor's own choice if they made one, else the UAE for a
-     Dubai time zone, else India. It picks the office and phone number in the
-     footer (see [data-region-only] in tc-footer.css) and which home page the
-     links go to.
+     region is the one named in the link that opened them (?region=in|ae, added
+     to the home page's directory links by main.js), else the home page this
+     browser saw last, else the visitor's own choice (the cookie below), else
+     the UAE for a Dubai time zone, else India. It picks the office and phone
+     number in the footer (see [data-region-only] in tc-footer.css) and which
+     home page the links go to.
    - The "See our UAE page" / "See our India page" links remember the choice in
      a cookie, tc_uae or tc_india, which _redirects reads before the country.
+     Opening /ae directly (an ad link) sets no cookie, so it does not change
+     what "/" shows; it is only remembered as the page seen last.
    ========================================================================== */
 (function () {
   'use strict';
@@ -23,6 +27,19 @@
   function chosen() {
     var m = /(?:^|;\s*)tc_(india|uae)=1/.exec(document.cookie || '');
     return m ? (m[1] === 'uae' ? 'ae' : 'in') : '';
+  }
+  // ?region= in this page's address, and the home page this browser saw last
+  function asked() {
+    var m = /[?&]region=(in|ae)(?:&|$)/.exec(location.search);
+    return m ? m[1] : '';
+  }
+  var SEEN = 'tc_ie_region';
+  function seen(region) {
+    try {
+      if (region) localStorage.setItem(SEEN, region);
+      var v = localStorage.getItem(SEEN);
+      return v === 'ae' || v === 'in' ? v : '';
+    } catch (e) { return ''; }   // storage off
   }
   function byTimeZone() {
     try { return Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Dubai' ? 'ae' : 'in'; } catch (e) { return 'in'; }
@@ -58,15 +75,16 @@
     // and the WhatsApp button to the visitor's own office (the footer has a row for each)
     [].slice.call(document.querySelectorAll('a[href^="https://wa.me/"]')).forEach(function (a) {
       if (a.closest('[data-region-only]')) return;
-      a.setAttribute('href', a.getAttribute('href').replace(/wa\.me\/\d+/, 'wa.me/' + (get() === 'ae' ? '971553799068' : '917358364959')));
+      a.setAttribute('href', a.getAttribute('href').replace(/wa\.me\/\d+/, 'wa.me/' + (get() === 'ae' ? '971502088099' : '917358364959')));
     });
   }
 
   if (auto) {
-    root.setAttribute('data-region', chosen() || byTimeZone());
+    if (asked()) seen(asked());
+    root.setAttribute('data-region', asked() || seen() || chosen() || byTimeZone());
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pointLinks);
     else pointLinks();
-  }
+  } else seen(get());
   if (onDisk) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', localLinks);
     else localLinks();
@@ -80,6 +98,9 @@
     if (!auto) return;            // a home page: the link itself opens the other one
     e.preventDefault();           // a shared page: change it in place
     root.setAttribute('data-region', region);
+    seen(region);
+    // the address must not bring the old one back on a reload
+    if (asked()) try { history.replaceState(history.state, '', location.href.replace(/([?&]region=)(in|ae)/, '$1' + region)); } catch (err) { /* opened as a file */ }
     pointLinks();
     var back = document.querySelector('.tcf-region [data-set-region="' + (region === 'ae' ? 'in' : 'ae') + '"]');
     if (back) back.focus();       // the link just used is hidden now

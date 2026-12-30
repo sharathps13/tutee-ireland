@@ -3326,3 +3326,55 @@ body.has-tray .cmpbar { bottom: 90px; }
   body.has-tray .cmpbar { bottom: calc(146px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 459px) { .tray__names { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
+
+/* ---------- "How should our counsellor reach you?" (reach.js, 30 Dec 2026) ----------
+   The call time shows beside "Where do you live?" only when a call time is wanted. */
+.topic[hidden], .duo > .field[hidden] { display: none; }
+.duo.is-solo, #contact .duo.is-solo { grid-template-columns: minmax(0, 1fr); }
+
+/* ---------- Botim, on the UAE page only: above WhatsApp, or beside it in the phone bar ---------- */
+.dock__bt {
+  display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 999px; background: #011fe5; color: #fff;
+  box-shadow: 0 18px 36px -14px rgba(8,40,34,.7); transition: transform .4s var(--ease);
+}
+.dock__bt:hover { transform: translateY(-3px) scale(1.04); }
+.dock__bt svg { width: 38px; height: 38px; }
+.reach a[data-botim] svg { width: 24px; height: 24px; margin: -4px; }
+@media (max-width: 640px) {
+  .dock__bt { order: 1; flex: none; width: 48px; height: 48px; box-shadow: none; }
+  .dock__bt svg { width: 32px; height: 32px; }
+  .dock__bt:hover { transform: none; }
+}
+/* room for both icons: Tutee AI keeps only its picture, as it already does on the narrowest phones */
+@media (max-width: 479px) { html[data-region="ae"] .chat-launch span { display: none; } html[data-region="ae"] .chat-launch { padding: 4px; } }
+@media (max-width: 360px) { html[data-region="ae"] .dock__call svg { display: none; } }
+
+/* ---------- Dropdowns (30 Dec 2026): one panel for all of them (initSelectPicker and the
+   country code picker in main.js), so none opens as the browser's own grey list ---------- */
+.cc__panel { z-index: 165; padding: 8px; border-radius: 20px; box-shadow: 0 30px 60px -22px rgba(8,40,34,.5), 0 4px 14px -6px rgba(8,40,34,.16), 0 0 0 1px var(--line); }
+.cc__panel[hidden], .cc__search[hidden] { display: none; }
+.cc__search { height: 44px; padding: 0 16px; margin-bottom: 8px; border-radius: 999px; border-color: transparent; }
+.cc__search:focus { box-shadow: 0 0 0 4px rgba(22,155,98,.12); }
+.cc__list { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; overscroll-behavior: contain; }
+.cc__list li { border-radius: 12px; min-height: 44px; }
+.cc__list li:hover, .cc__list li.is-active { background: var(--mist); }
+.cc__list li[aria-selected="true"] { background: var(--mint); font-weight: 700; }
+.cc__list li.cc__none, .cc__list li.sp__group { background: #fff; }
+.cc__list li.sp__group { position: sticky; top: 0; z-index: 1; min-height: 34px; padding: 8px 12px 4px; border-radius: 0; font-family: var(--f-display); font-size: .78rem; font-weight: 700; color: var(--shamrock-ink); cursor: default; }
+.sp__tick { flex: none; width: 16px; height: 16px; color: var(--shamrock-ink); opacity: 0; }
+[aria-selected="true"] > .sp__tick { opacity: 1; }
+.pick__val { background-image: none; }
+.sp__btn { position: absolute; inset: 0; z-index: 2; width: 100%; padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; }
+.sp__btn:focus-visible { outline: none; }
+.sp__btn .sr-val { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sp__chev { flex: none; width: 24px; height: 24px; padding: 4px; border-radius: 50%; background: var(--mint); color: var(--forest); transform: rotate(90deg); transition: transform .3s var(--ease), background-color .25s, color .25s; }
+.field--select[data-pick] .sp__btn .sp__chev { display: block; position: absolute; left: auto; right: 12px; top: 50%; margin-top: -12px; width: 24px; height: 24px; color: var(--forest); }
+.is-open .sp__chev, .sp__pill.is-open .sp__chev, .field--select[data-pick].is-open .sp__btn .sp__chev { transform: rotate(-90deg); background: var(--forest); color: #fff; }
+.field--select[data-pick].is-open .pick__val { border-color: var(--shamrock); background-color: #fff; box-shadow: 0 0 0 4px rgba(22,155,98,.12); }
+.sp { position: relative; }
+.sp__pill { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0 9px 0 16px; background-image: none; text-align: left; cursor: pointer; transition: border-color .25s, box-shadow .25s; }
+.sp__pill > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp__pill:hover { border-color: var(--forest); }
+.sp__pill.is-open, .sp__pill:focus-visible { outline: none; border-color: var(--shamrock); box-shadow: 0 0 0 4px rgba(22,155,98,.12); }
+/* sized by script and measured straight away: no transition, not even the reduced-motion one */
+.sp__panel .cc__list { max-height: 288px; transition: none !important; }

@@ -104,7 +104,7 @@ const KNOWN_FIELDS = new Set(['name', 'email', 'phone', 'phone_number',
   'utm_campaign', 'utm_content', 'gclid', 'cta_source',
   // no longer asked on the form (they have no column in the sheet); still listed so a
   // page cached from before the change cannot push them into the email as extra rows
-  'qualification', 'english_test']);
+  'qualification', 'english_test', 'branch']);
 const MAX_EXTRA_FIELDS = 12;
 
 /** Collapse whitespace and strip CR/LF.
@@ -143,6 +143,22 @@ export function resolveCountry(destination, host) {
   return '';
 }
 
+/** Which office's page the lead came from: 'Dubai' (/ae), 'Chennai' (the home
+ * page, which every other country sees) or '' when that is not known. The page
+ * says so itself in `branch`, because the shared directory has one address for
+ * both; otherwise its address decides. Always one of these fixed words, never
+ * the submitted text. */
+export function leadBranch(branch, page) {
+  const said = String(branch ?? '').trim().toLowerCase();
+  if (said === 'dubai') return 'Dubai';
+  if (said === 'chennai') return 'Chennai';
+  const m = /^[^/?#]+(\/[^?#]*)?/.exec(String(page ?? '').trim().replace(/^https?:\/\//i, ''));
+  if (!m) return '';
+  const path = (m[1] || '/').toLowerCase().replace(/(\.html)?\/?$/, '');
+  if (path === '/ae') return 'Dubai';
+  return path === '' || path === '/index' ? 'Chennai' : '';
+}
+
 /** Accept JSON or urlencoded, and either a combined `phone` or the
  * `country_code` + `phone_number` pair the markup actually submits. */
 export function parsePayload(raw) {
@@ -178,6 +194,7 @@ export function parsePayload(raw) {
     destination: clean(data.destination, FIELD_LIMITS.destination) || 'General Inquiry',
     from_name: clean(data.from_name, FIELD_LIMITS.from_name) || 'Tutee Connect Website',
     page: clean(data.page, 200),
+    branch: leadBranch(data.branch, data.page),
     state: clean(data.state, FIELD_LIMITS.state),
     course: clean(data.course, FIELD_LIMITS.course),
     call_time: clean(data.call_time, FIELD_LIMITS.call_time),
@@ -203,11 +220,12 @@ export function courseLine(f) {
   return main + (f.intake ? `${main ? ' ' : ''}(${f.intake})` : '');
 }
 
-/** Where the lead came from: page, then form, then any campaign tags, the
+/** Where the lead came from: page and office, then form, then any campaign tags, the
  * button that opened the form (when it was not a direct visit) and the lead's
  * short reference, which the browser also receives as `lead_id`. */
 export function leadSource(f, country, leadRef = '') {
-  const page = country ? `${country} Landing Page` : 'Tutee Connect Website';
+  const page = (country ? `${country} Landing Page` : 'Tutee Connect Website')
+    + (f.branch ? ` (${f.branch})` : '');
   const where = f.form_location || f.from_name;
   return [page, where].filter(Boolean).join(' – ')
     + (f.utm.length ? ` (${f.utm.join(' / ')})` : '')

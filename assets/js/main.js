@@ -1858,7 +1858,9 @@
     } catch (e) { return null; }
   }
 
-  /* Campaign attribution: remember UTM tags from the landing URL for the visit. */
+  /* Campaign attribution: remember UTM tags from the landing URL for the visit.
+     sessionStorage belongs to one tab, and a link that opens a new one starts it
+     empty (rel="noopener"): directoryPath() hands the tags on. */
   var UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'gclid'];
   var UTM = (function () {
     var out = {};
@@ -1870,6 +1872,18 @@
     } catch (e) { /* storage unavailable */ }
     return out;
   })();
+  /* The universities directory, told which home page sent the visitor (region.js
+     reads ?region) and which campaign, so that its way back to the form is the
+     right office's and the lead keeps its source. */
+  function directoryPath() {
+    var q = '?region=' + (inUae() ? 'ae' : 'in');
+    Object.keys(UTM).forEach(function (k) { q += '&' + k + '=' + encodeURIComponent(UTM[k]); });
+    return sitePath('/universities') + q;
+  }
+  function initDirectoryLinks() {
+    if (!isHome()) return;
+    $$('a[href="/universities"], a[href="./universities.html"]').forEach(function (a) { a.setAttribute('href', directoryPath()); });
+  }
   var COUNTRY_CODES = [
     ['AE', '+971'], ['AF', '+93'], ['AR', '+54'], ['AT', '+43'], ['AU', '+61'], ['BE', '+32'], ['BR', '+55'], ['CH', '+41'],
     ['CL', '+56'], ['CN', '+86'], ['CO', '+57'], ['DE', '+49'], ['DK', '+45'], ['DZ', '+213'], ['EG', '+20'], ['ES', '+34'],
@@ -1881,6 +1895,7 @@
     ['VE', '+58'], ['VN', '+84'], ['ZA', '+27']
   ];
 
+  function branch() { return inUae() ? 'Dubai' : 'Chennai'; }   // the office the lead belongs to
   function enquiryPage() {
     try { return location.host + location.pathname; } catch (e) { return ''; }
   }
@@ -2078,8 +2093,8 @@
     var nameIn = $('input[name="name"]', form), phoneIn = $('input[name="phone_number"]', form), emailIn = $('input[name="email"]', form);
     var stubName = $('[data-stub-name]', ticket), stubTopic = $('[data-stub-topic]', ticket);
     var errBox = $('[data-form-error]', form), errText = $('[data-form-error-text]', form);
-    var done = $('[data-tstep="3"]', form), doneName = $('[data-done-name]', form), doneTime = $('[data-done-time]', form);
-    var levels = $('[data-levels]', form);
+    var done = $('[data-tstep="3"]', form), doneName = $('[data-done-name]', form), doneHow = $('[data-done-how]', form);
+    var levels = $('[data-levels]', form), intakes = $('[data-intakes]', form);
     var step = 1;
 
     /* Shortlisted universities: the shared shortlist (directory cards, the
@@ -2145,15 +2160,17 @@
       if (errBox) errBox.classList.add('hidden');
       progress();
     }
-    function levelError(on) {
-      levels.classList.toggle('is-invalid', on);
-      var m = levels.nextElementSibling;
-      if (on && !(m && m.classList.contains('field-msg'))) {
+    // study level and start date: nothing is preselected, so each needs a choice
+    function intake() { return $('input[name="intake"]:checked', form); }
+    function pickError(group, text) {
+      var m = group.nextElementSibling;
+      group.classList.toggle('is-invalid', !!text);
+      if (text && !(m && m.classList.contains('field-msg'))) {
         m = document.createElement('p');
         m.className = 'field-msg is-bad'; m.setAttribute('role', 'alert');
-        m.textContent = 'Choose what you’re aiming for to continue.';
-        levels.parentNode.insertBefore(m, levels.nextSibling);
-      } else if (!on && m && m.classList.contains('field-msg')) m.remove();
+        m.textContent = text;
+        group.parentNode.insertBefore(m, group.nextSibling);
+      } else if (!text && m && m.classList.contains('field-msg')) m.remove();
     }
     // A new step: bring the pass's top back into view if it has scrolled off
     // (step 1 is the longer one on phones), then focus the step's heading.
@@ -2168,7 +2185,8 @@
         nameIn.focus();
         return;
       }
-      if (!level()) { levelError(true); $('input[name="study_level"]', form).focus(); return; }
+      if (!level()) { pickError(levels, 'Choose what you’re aiming for to continue.'); $('input[name="study_level"]', form).focus(); return; }
+      if (!intake()) { pickError(intakes, 'Choose when you’d like to start.'); $('input[name="intake"]', form).focus(); return; }
       if (step === 1) track('form_step_2', { form_location: ($('input[name="form_location"]', form) || {}).value || '' });
       go(2);
       enterStep(2);
@@ -2184,7 +2202,10 @@
     var ccSel = $('[data-cc]', form);
     if (ccSel) ccSel.addEventListener('change', progress);
     $$('input[name="study_level"]', form).forEach(function (r) {
-      r.addEventListener('change', function () { levelError(false); paintStub(); progress(); });
+      r.addEventListener('change', function () { pickError(levels, ''); paintStub(); progress(); });
+    });
+    $$('input[name="intake"]', form).forEach(function (r) {
+      r.addEventListener('change', function () { pickError(intakes, ''); });
     });
     $('[data-tnext]', form).addEventListener('click', next);
     $('[data-tback]', form).addEventListener('click', function () { go(1); enterStep(1); });
@@ -2197,7 +2218,8 @@
     function showDone(d, focus) {
       var first = String(d.name || '').trim().split(/\s+/)[0];
       doneName.textContent = first ? ', ' + first : '';
-      doneTime.textContent = d.call_time && !/^any/i.test(d.call_time) ? ' in the ' + d.call_time.replace(/\s*\(.*\)/, '').toLowerCase() : '';
+      if (window.TC_reach) doneHow.textContent = window.TC_reach.promise(d);   // reach.js
+      $('[data-done-phone]', done).textContent = d.call_time === 'WhatsApp me' ? 'Look out for our WhatsApp message' : 'Keep your phone handy for our call';
       stubName.textContent = d.name || 'Your name';
       stubName.classList.toggle('is-empty', !d.name);
       go(3);
@@ -2213,7 +2235,7 @@
       try { localStorage.removeItem(LEAD_DONE_KEY); } catch (err) { /* storage off */ }
       form.reset();
       stubName.textContent = 'Your name'; stubName.classList.add('is-empty');
-      levelError(false);
+      pickError(levels, ''); pickError(intakes, '');
       prefs = shortlist.all();
       paintPrefs();
       go(1);
@@ -2225,6 +2247,7 @@
     initLeavePrompt(form, function () { return step; }, function () {
       if (step === 1 && nameIn.value.trim().length < 2) return nameIn;
       if (step === 1 && !level()) return $('input[name="study_level"]', form);
+      if (step === 1 && !intake()) return $('input[name="intake"]', form);
       if (step === 1) return $('[data-tnext]', form);
       return [emailIn, phoneIn, $('select[name="state"]', form)].filter(function (i) { return !i.value.trim(); })[0] || $('[data-submit-btn]', form);
     });
@@ -2241,7 +2264,7 @@
     function isStarted() {
       if (getStep() === 3) return false;
       return $$('input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select[name=state], select[name=call_time]', form).some(function (el) { return el.value.trim() !== ''; })
-        || !!$('input[name="study_level"]:checked', form);
+        || !!$('input[name="study_level"]:checked, input[name="intake"]:checked, input[name="reach"]:checked', form);
     }
     form.addEventListener('input', function () { started = isStarted(); });
     form.addEventListener('change', function () { started = isStarted(); });
@@ -2639,7 +2662,130 @@
     paintBtn();
   }
 
+  /* ------------------------------------------------------------------ *
+   * Every other dropdown (call time, "Where do you live?", the directory's
+   * city filter) in the same panel as the country code picker. The native
+   * select stays underneath and holds the value, so forms and filters read
+   * it as before; its options are read each time the list opens.
+   * ------------------------------------------------------------------ */
+  function initSelectPicker(sel) {
+    var box = sel.closest('[data-pick]'), uid = 'sp-' + sel.id;
+    var btn = document.createElement('button'), panel = document.createElement('div');
+    btn.type = 'button'; btn.id = uid + '-btn'; btn.className = box ? 'sp__btn' : 'sort sp__pill';
+    btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', uid);
+    btn.innerHTML = '<span id="' + uid + '-val"' + (box ? ' class="sr-val"' : '') + '></span><svg class="sp__chev" aria-hidden="true"><use href="#i-chev-r"/></svg>';
+    panel.className = 'cc__panel sp__panel'; panel.hidden = true;
+    panel.innerHTML = '<input class="cc__search" type="search" placeholder="Type to search" aria-label="Search options" autocomplete="off"><ul class="cc__list" role="listbox" id="' + uid + '" tabindex="-1"></ul>';
+    var label = document.querySelector('label[for="' + sel.id + '"]'), val = btn.firstChild, search = panel.firstChild, list = panel.lastChild;
+    label.id = label.id || uid + '-label'; label.htmlFor = btn.id;
+    btn.setAttribute('aria-labelledby', label.id + ' ' + uid + '-val'); list.setAttribute('aria-labelledby', label.id);
+    if (!box) { var wrap = document.createElement('div'); wrap.className = 'sp'; sel.parentNode.insertBefore(wrap, sel); wrap.appendChild(sel); sel.classList.remove('sort'); }
+    sel.parentNode.insertBefore(btn, sel);
+    sel.classList.add('cc__native'); sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(panel);
+    var shown = [], active = -1, typed = '', typedT = 0;
+
+    function paint() { var o = sel.options[sel.selectedIndex]; val.textContent = o ? o.textContent : ''; if (!box) btn.classList.toggle('is-set', !!sel.value); }
+    function setActive(k) {
+      active = k;
+      $$('[role=option]', list).forEach(function (li, n) { li.classList.toggle('is-active', n === k); });
+      var li = $('.is-active', list);
+      [list, search].forEach(function (el) { if (li) el.setAttribute('aria-activedescendant', li.id); else el.removeAttribute('aria-activedescendant'); });
+      if (!li) return;
+      var top = li.offsetTop - 34, end = li.offsetTop + li.offsetHeight;   // 34: the group heading that stays at the top
+      if (top < list.scrollTop) list.scrollTop = top; else if (end > list.scrollTop + list.clientHeight) list.scrollTop = end - list.clientHeight;
+    }
+    function render() {
+      var q = search.value.trim().toLowerCase(), group = '';
+      shown = $$('option', sel).filter(function (o) { return !o.hidden && (!q || o.textContent.toLowerCase().indexOf(q) > -1); });
+      list.innerHTML = shown.map(function (o, k) {
+        var g = o.parentNode.tagName === 'OPTGROUP' ? o.parentNode.label : '', head = g && g !== group ? '<li class="sp__group" role="presentation">' + esc(g) + '</li>' : '';
+        var n = !box && /^(.*) \((\d+)\)$/.exec(o.textContent);   // "Dublin (12)" in the directory
+        group = g;
+        return head + '<li role="option" id="' + uid + '-' + k + '" data-k="' + k + '" aria-selected="' + (o.selected) + '"><span class="cc__name">' + esc(n ? n[1] : o.textContent) + '</span>' + (n ? '<span class="cc__dial">' + n[2] + '</span>' : '') + '<svg class="sp__tick" aria-hidden="true"><use href="#i-check"/></svg></li>';
+      }).join('') || '<li class="cc__none">No matches</li>';
+    }
+    function place() {
+      var vv = window.visualViewport, r = btn.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+      var top = (vv ? vv.offsetTop : 0) + 12, bottom = (vv ? vv.offsetTop + vv.height : window.innerHeight) - 12;
+      panel.style.width = Math.min(Math.max(r.width, 256), vw - 24) + 'px';
+      list.style.maxHeight = '288px';
+      var full = panel.offsetHeight, extra = full - list.offsetHeight, below = bottom - r.bottom - 6, above = r.top - 6 - top;
+      var under = below >= full || below >= above, room = under ? below : above;
+      if (room < Math.min(full, 220)) room = bottom - top;   // keyboard up: use what can be seen
+      list.style.maxHeight = Math.max(80, Math.min(288, room - extra)) + 'px';
+      var h = panel.offsetHeight;
+      panel.style.left = Math.max(12, Math.min(r.left, vw - panel.offsetWidth - 12)) + 'px';
+      panel.style.top = Math.max(top, Math.min(under ? r.bottom + 6 : r.top - 6 - h, bottom - h)) + 'px';
+    }
+    // the filter sheet slides while it opens or refills, which no scroll event reports
+    var at = '';
+    function stay() {
+      if (panel.hidden) return;
+      var r = btn.getBoundingClientRect(), now = r.left + ' ' + r.top;
+      if (now !== at) { at = now; follow(); }
+      requestAnimationFrame(stay);
+    }
+    function open(byKey) {
+      search.value = ''; search.hidden = sel.options.length <= 12;
+      render();
+      panel.hidden = false; btn.setAttribute('aria-expanded', 'true'); (box || btn).classList.add('is-open');
+      place();
+      setActive(Math.max(0, shown.indexOf(sel.options[sel.selectedIndex])));
+      at = ''; requestAnimationFrame(stay);
+      // on a touch screen the search box waits for a tap, so the keyboard doesn't cover the list
+      (!search.hidden && (byKey || !window.matchMedia('(pointer: coarse)').matches) ? search : list).focus({ preventScroll: true });
+    }
+    function close(focusBtn) {
+      if (panel.hidden) return;
+      panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); (box || btn).classList.remove('is-open');
+      if (focusBtn) btn.focus({ preventScroll: true });
+    }
+    function choose(o) {
+      if (!o) return;
+      // the list may have been rebuilt while it was open: only a choice that is still offered counts
+      var now = $$('option', sel).filter(function (x) { return x.value === o.value; })[0], changed = now && !now.selected;
+      if (changed) now.selected = true;
+      close(true);
+      if (changed) sel.dispatchEvent(new Event('change', { bubbles: true }));
+      paint();
+    }
+    btn.addEventListener('click', function (e) { if (panel.hidden) open(e.detail === 0); else close(true); });
+    btn.addEventListener('keydown', function (e) { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open(true); } });
+    sel.addEventListener('focus', function () { btn.focus({ preventScroll: true }); });   // the form checks focus the select
+    search.addEventListener('input', function () { render(); place(); setActive(shown.length ? 0 : -1); });
+    list.addEventListener('pointermove', function (e) { var li = e.target.closest('[data-k]'); if (li && +li.getAttribute('data-k') !== active) { active = +li.getAttribute('data-k'); $$('.is-active', list).forEach(function (x) { x.classList.remove('is-active'); }); li.classList.add('is-active'); } });
+    panel.addEventListener('click', function (e) { e.stopPropagation(); var li = e.target.closest('[data-k]'); if (li) choose(shown[+li.getAttribute('data-k')]); });
+    panel.addEventListener('keydown', function (e) {
+      var last = shown.length - 1, inList = e.target === list;
+      if (e.key === 'ArrowDown') { e.preventDefault(); setActive(Math.min(last, active + 1)); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(Math.max(0, active - 1)); }
+      else if (inList && (e.key === 'Home' || e.key === 'End')) { e.preventDefault(); setActive(e.key === 'Home' ? 0 : last); }
+      else if (e.key === 'Enter' || (e.key === ' ' && inList)) { e.preventDefault(); choose(shown[active]); }
+      else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); close(true); }
+      else if (inList && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        clearTimeout(typedT); typed += e.key.toLowerCase(); typedT = setTimeout(function () { typed = ''; }, 600);
+        var hit = shown.filter(function (o) { return o.textContent.toLowerCase().indexOf(typed) === 0; })[0];
+        if (hit) setActive(shown.indexOf(hit));
+      }
+    });
+    document.addEventListener('pointerdown', function (e) { if (!btn.contains(e.target) && !panel.contains(e.target)) close(); });
+    function follow() {
+      if (panel.hidden) return;
+      var r = btn.getBoundingClientRect();
+      if (document.activeElement !== search && (r.bottom < 0 || r.top > window.innerHeight || !r.width)) close(); else place();
+    }
+    window.addEventListener('scroll', follow, { passive: true, capture: true });
+    window.addEventListener('resize', follow);
+    if (window.visualViewport) ['resize', 'scroll'].forEach(function (t) { window.visualViewport.addEventListener(t, follow); });
+    sel.addEventListener('change', paint);
+    if (sel.form) sel.form.addEventListener('reset', function () { setTimeout(paint, 0); });
+    new MutationObserver(paint).observe(sel, { childList: true });   // options rewritten by reach.js or the filters
+    paint();
+  }
+
   function initForms() {
+    $$('[data-pick] select, select[data-uni-city]').forEach(initSelectPicker);
     $$('[data-cc]').forEach(function (sel) {
       sel.innerHTML = COUNTRY_CODES.map(function (c) {
         var want = CC_LABEL[origin().iso] || origin().iso;
@@ -2740,6 +2886,14 @@
           fieldBox(bad).scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
           return;
         }
+        // "How should our counsellor reach you?" (reach.js): the answer goes to the sheet's call time column
+        var reach = window.TC_reach ? window.TC_reach.check() : { value: '' };
+        if (reach.bad) return;
+        data.call_time = reach.value;
+        delete data.reach;
+        // kept in this browser, so a WhatsApp or Botim message sent later still has the context
+        var about = window.TC_reach ? window.TC_reach.details() : {};
+        about.shortlist = shortlist.all();
         var pv = validatePhone(data.country_code || '+91', data.phone_number);
         var ev = validateEmail(data.email);
 
@@ -2748,6 +2902,7 @@
         delete data.country_code;
         delete data.phone_number;
         data.page = enquiryPage();
+        data.branch = branch();
         Object.keys(UTM).forEach(function (k) { data[k] = UTM[k]; });
 
         var label = btn ? btn.textContent : '';
@@ -2762,7 +2917,7 @@
             if (res && res.success) {
               // only once the server has the lead; lead_id is its short reference in the sheet
               track('generate_lead', { form_location: data.form_location || '', lead_id: res.lead_id || '' });
-              var d = { name: data.name, call_time: data.call_time || '', at: Date.now() };
+              var d = { name: data.name, call_time: data.call_time || '', at: Date.now(), ref: res.lead_id || '', about: about };
               try { localStorage.setItem(LEAD_DONE_KEY, JSON.stringify(d)); } catch (err) { /* storage off */ }
               form.reset();
               document.dispatchEvent(new CustomEvent('tc:submitted', { detail: { form: form, lead: d } }));
@@ -2935,7 +3090,7 @@
       var onHome = isHome();
       if (sec.page === 'universities') {
         // The directory always opens in its own tab, so the home page (and a half-filled form) stays put.
-        if (onHome) { var w = window.open(sitePath('/universities'), '_blank'); if (w) w.opener = null; else window.location.href = sitePath('/universities'); }
+        if (onHome) { var w = window.open(directoryPath(), '_blank'); if (w) w.opener = null; else window.location.href = directoryPath(); }
         else { close(); window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' }); }
         return;
       }
@@ -3021,7 +3176,7 @@
         body: JSON.stringify({
           subject: 'New Lead from Chatbot!', from_name: 'Tutee AI Counsellor',
           name: lead.name, phone: lead.phone, email: lead.email,
-          destination: 'Chatbot General Inquiry', form_location: 'Tutee AI chat', cta_source: 'tutee-ai-chat', page: enquiryPage()
+          destination: 'Chatbot General Inquiry', form_location: 'Tutee AI chat', cta_source: 'tutee-ai-chat', page: enquiryPage(), branch: branch()
         })
       }).then(function (r) { clearTimeout(t); return r.json().catch(function () { return { success: false }; }); },
         function (err) { clearTimeout(t); throw err; });
@@ -3406,7 +3561,7 @@
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(true); });
       // Laptop: a click anywhere outside the panel closes it
       document.addEventListener('pointerdown', function (e) {
-        if (filtersEl.classList.contains('is-open') && !panel.contains(e.target) && !openBtn.contains(e.target) && !e.target.closest('[data-filter-active]')) close();
+        if (filtersEl.classList.contains('is-open') && !panel.contains(e.target) && !openBtn.contains(e.target) && !e.target.closest('[data-filter-active], .sp__panel')) close();
       });
 
       // Choices inside the panel apply straight away
@@ -3790,7 +3945,7 @@
   // further down: each part starts in a task of its own right after, so the
   // browser can paint and answer taps in between instead of waiting for all of it.
   window.TC_READY = true;
-  [initCtaCarry, initReveal, initDrawer, initScrollLinks, initHeaderScroll, initProgress, initHero, initPanelPhotos, loadHeroFx,
+  [initCtaCarry, initDirectoryLinks, initReveal, initDrawer, initScrollLinks, initHeaderScroll, initProgress, initHero, initPanelPhotos, loadHeroFx,
     initLazyRender, initMagnetic, initOffscreen, initScrollEngine].forEach(function (start) { start(); });
   var later = [applyOrigin, initShortlistFab, initChat, initDockPin, initPanels, initNews, initServices, initBoard, initTabs,
     initRoute, initHowStepper, initFaq, initStoryPause, initStoryLead, initFaqTopics, initFaqMore, initForms, initCheckin, initDirectory];

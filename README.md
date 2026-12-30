@@ -22,10 +22,10 @@ Bricolage Grotesque (Google Fonts); body copy uses the self-hosted Quicksand.
 | Settle | Four-stop route that draws on scroll. Tapping a stop flies a pin along the line and opens its details: what it is, key facts, how we help. |
 | Stories | Two counter-scrolling rows of testimonials (one on phones) that pause on hover, or with a tap on a touch screen. |
 | FAQ | Questions grouped by topic, all closed until someone taps one. The Tutee AI chat lives behind its button in the quick-contact dock. |
-| Free counselling | A two-step boarding-pass check-in: step 1 takes the name, study level, intake and any shortlisted universities; step 2 the email, phone (with country code), state and call time, and subject. The stub previews the passenger name and level live, a plane flies from the visitor's country to DUB as fields are filled, and a "Checked in" stamp lands on success. Email, phone, name and state are checked as the visitor types or leaves a field. After sending, a "Form completed" panel replaces the form for 30 days in that browser (localStorage `tc_ie_lead_done`), with "+ Submit another enquiry" to start again. |
+| Free counselling | A two-step boarding-pass check-in: step 1 takes the name, study level, start date (both must be chosen; nothing is preselected) and any shortlisted universities; step 2 the email, phone (with country code), how our counsellor should reach them, and state. The stub previews the passenger name and level live, a plane flies from the visitor's country to DUB as fields are filled, and a "Checked in" stamp lands on success. Email, phone, name and state are checked as the visitor types or leaves a field. After sending, a "Form completed" panel replaces the form for 30 days in that browser (localStorage `tc_ie_lead_done`), with "+ Submit another enquiry" to start again. |
 
 A quick-contact dock sits on both pages: Ask Tutee AI (bottom-left), Reserve a call (scrolls to Free
-counselling) and WhatsApp (+91 73583 64959, or +971 55 379 9068 for the UAE) bottom-right. On phones the three share one slim bar fixed
+counselling) and WhatsApp (+91 73583 64959, or +971 50 208 8099 for the UAE) bottom-right. On phones the three share one slim bar fixed
 to the bottom of the screen, and the page ends with matching padding so the bar never covers content.
 
 Sections overlap like stacked sheets, the header hides on scroll down, and a route-line rail on the
@@ -62,15 +62,44 @@ way when editing copy.
   country site. The local server does not read `_redirects`, so open `/ae` yourself when testing.
 - **Visitors can change it** with "See our UAE page" / "See our India page" in the footer and the phone
   menu. The choice is kept in a cookie (`tc_uae` or `tc_india`, 180 days) and wins over the country.
-- `universities.html` and `404.html` are one page for both. `assets/js/region.js` picks the region (the
-  visitor's choice, else a Dubai time zone, else India), which sets the office and phone in the footer
+- `universities.html` and `404.html` are one page for both. `assets/js/region.js` picks the region
+  (`?region=in|ae` in the link that opened it, else the home page this browser saw last, else the visitor's
+  choice, else a Dubai time zone, else India), which sets the office and phone in the footer
   (`data-region-only`) and which home page the links go to.
-- WhatsApp goes to the Chennai number on the India page and the Dubai number (+971 55 379 9068) on the UAE page.
-- Leads from the UAE page arrive with `/ae` in their `page` field.
+- Links to the directory get `region` and the visit's campaign tags (utm, gclid) added by
+  `initDirectoryLinks()` in `main.js`, because it opens in a new tab, which starts with empty session
+  storage. Never put contact details in an address.
+- WhatsApp goes to the Chennai number on the India page and the Dubai number (+971 50 208 8099) on the UAE page.
+- Leads say which office's page they came from: the form and the chat send `branch`, and the Lead Source
+  column reads "Ireland Landing Page (Dubai)" or "(Chennai)". Both still go to the same inbox.
+
+## Dropdowns (30 December 2026)
+
+No list opens as the browser's own: `initSelectPicker` in `main.js` (same panel as the country code picker).
+The native `<select>` stays underneath and holds the value.
+
+## How we and the visitor get in touch (30 December 2026)
+
+All of it is in `assets/js/reach.js`.
+
+- **The form asks "How should our counsellor reach you?"**: WhatsApp me, Call me now, or Choose a call time. It replaced the
+  old call time list and is optional, like that list was. The answer arrives in the sheet's **Preferred Call Time** column
+  ("WhatsApp me", "Call me now", or for example "Thu 31 Dec, 1 – 4 pm (UAE time)").
+- **Office hours:** `HOURS` at the top of the file: Monday to Saturday, 10 am to 7 pm, at both offices. "Call me now" shows
+  only in those hours, on the office's own clock (Chennai or UAE), wherever the visitor is. **Public holidays** go in `closed`,
+  e.g. `['2027-01-26']`; without them "Call me now" shows on a holiday.
+- **"Call me now" sends an ordinary lead.** Nothing rings, so someone has to watch the inbox in those hours.
+- **WhatsApp and Botim open with a message already written:** country, shortlisted universities, study level, course, start
+  date, where they live, and the enquiry reference once the form is sent. Never the name, phone number or email address.
+- **Botim is for the UAE only.** `index.html` has none of it: `scripts/build-regions.mjs` adds the icon, contact link, footer row
+  and button to `ae.html`, and stops if Botim turns up in `index.html`. The directory and not-found pages serve both regions, so
+  there `tc-footer.css` hides `[data-botim]` outside the UAE.
+- **Botim has no link that opens a chat with a number or carries a message** (checked 30 Dec 2026), so the button copies the
+  message and a card shows our number, with a button that opens Botim.
 
 ## Phone numbers
 
-Write numbers the way their country does: India `+91 73583 64959`, UAE `+971 55 379 9068`. The form formats
+Write numbers the way their country does: India `+91 73583 64959`, UAE `+971 50 208 8099`. The form formats
 the number as it is typed, and the lead arrives in the same format; the layouts are `PHONE_FORMATS` in `main.js`.
 
 ## Phone layouts (up to 640px wide)
@@ -102,6 +131,7 @@ assets/js/region.js             which region a page speaks to, and the India / U
 assets/js/hero-fx.js            the living hero photo (WebGL cinemagraph); window.TC_heroFx.snapshot(t) renders a frame for inspection
                                 (it returns a Promise when the hero draws in a Web Worker, as it does in current browsers)
 assets/js/main.js               every interaction on both pages
+assets/js/reach.js              contact question, office hours, WhatsApp and Botim messages
 assets/js/services-data.js      the nine services (title, tagline, icon id, description)
 assets/js/universities-data.js  113 institutions from Ireland's official registers
 assets/js/supabase-*.js         optional live copy of the dataset, bundled file as fallback

@@ -142,3 +142,9 @@ html[data-region="ae"] [data-region-only="in"],html:not([data-region="ae"]) [dat
   .tcf-legal a{display:inline-flex;align-items:center;min-height:44px}
 }
 @media (max-width:345px){.tcf-dest>*{gap:7px;padding:6px 8px;font-size:14px;letter-spacing:-.02em}.tcf-dest img{width:22px;height:22px}}
+
+/* Botim is for the UAE only: on the pages both regions share (the directory, the not-found
+   page) nothing may show it to an India visitor. The India home page has none of it. */
+html:not([data-region="ae"]) [data-botim],html:not([data-region="ae"]) .tcf li:has([data-botim]){display:none!important}
+.tcf-ic.bt{background:#011fe5;color:#fff}
+.tcf-ic.bt svg{width:22px;height:22px}

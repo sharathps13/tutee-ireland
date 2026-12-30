@@ -19,7 +19,7 @@
  *   data-form-section  id of the enquiry section; clicks on links to it set cta_source
  *   data-page          "directory" on the universities page fires directory_view
  *
- * Events this file fires by itself: whatsapp_click, phone_click, form_start,
+ * Events this file fires by itself: whatsapp_click, phone_click, botim_click, form_start,
  * directory_view. The page's own code calls tcTrack() for form_step_2,
  * generate_lead (only after /api/enquiry answers success), chat_lead and
  * shortlist_add. Never pass a name, email, phone, state or free text. */
@@ -190,6 +190,7 @@
     var href = el.getAttribute('href') || '';
     if (/wa\.me|whatsapp\.com/i.test(href)) track('whatsapp_click', { placement: placement(el) });
     else if (/^tel:/i.test(href)) track('phone_click', { placement: placement(el) });
+    else if (el.hasAttribute('data-botim')) track('botim_click', { placement: placement(el) });
 
     var cta = el.getAttribute('data-cta');
     var toForm = href === '#' + FORM_SECTION || /#contact$|#enquire$|#enquiry$/.test(href);

@@ -80,7 +80,7 @@
     'loan loans bank banks finance financing lender collateral',
     'fund funds funding money finance afford proof',
     'rank ranking ranked best top qs leading',
-    'contact phone call number email mail whatsapp reach office address talk speak advisor counsellor counselor agent human',
+    'contact phone call number email mail whatsapp botim reach office address talk speak advisor counsellor counselor agent human',
     'document documents documentation sop statement purpose lor reference transcript passport',
     'course courses programme programmes program programs degree degrees masters master msc mba bachelor phd subject subjects study',
     'cost costs fee fees tuition price expensive cheap',
@@ -429,7 +429,7 @@
       if (seen[href] || /^tel:\+971/.test(href) !== uae) return;
       seen[href] = 1;
       var num = clean(t.textContent).replace(/\s*\(.*\)$/, '');
-      bits.push(/^tel:\+971/.test(href) ? 'Phone and WhatsApp (Dubai office): **' + num + '**' : 'Phone and WhatsApp (India): **' + num + '**');
+      bits.push(/^tel:\+971/.test(href) ? 'Phone, WhatsApp and Botim (Dubai office): **' + num + '**' : 'Phone and WhatsApp (India): **' + num + '**');
     });
     if (mail) bits.push('Email: **' + clean(mail.textContent) + '**');
     if (web) bits.push('Website: **' + clean(web.textContent) + '**');
